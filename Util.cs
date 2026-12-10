@@ -109,9 +109,9 @@ namespace DoThingsBot
 
         public static string GetVersion() {
             try {
-                Assembly assembly = Assembly.GetExecutingAssembly();
-                FileVersionInfo fileVersionInfo = FileVersionInfo.GetVersionInfo(assembly.Location);
-                return fileVersionInfo.ProductVersion;
+                var assembly = typeof(Util).Assembly;
+                return assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                    ?? assembly.GetName().Version.ToString();
             }
             catch (Exception e) { Util.LogException(e); }
 
