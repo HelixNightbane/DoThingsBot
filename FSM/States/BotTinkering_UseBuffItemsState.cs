@@ -52,44 +52,57 @@ namespace DoThingsBot.FSM.States
         private void Current_ChatBoxMessage(
             object sender, ChatTextInterceptEventArgs e)
         {
-
             try
             {
-                if (!waitingOnUseConfirmation ||
-                    usingItemId == 0 ||
-                    string.IsNullOrEmpty(usingItemName))
-                {
+                if (!waitingOnUseConfirmation || usingItemId == 0)
                     return;
-                }
-
-                if (e.Color != 7 ||
-                    string.IsNullOrEmpty(e.Text))
-                {
-                    return;
-                }
-
-                if (!e.Text.Contains(usingItemName))
-                {
-                    return;
-                }
-
-                itemBundle.RemoveItem(usingItemId);
 
                 Util.WriteToDebugLog(
-                    $"Used: {usingItemName} ({usingItemId})");
+                    $"[BuffCheck] Color={e.Color}, " +
+                    $"Expected='{usingItemName}', " +
+                    $"Text='{e.Text}'");
 
-                usingItemId = 0;
-                usingItemName = null;
+                if (!string.IsNullOrEmpty(e.Text) &&
+                    !string.IsNullOrEmpty(usingItemName) &&
+                    e.Text.Contains("used the rare item") &&
+                    e.Text.Contains(usingItemName))
+                {
 
-                didUseRareAndNeedsConfirmation = false;
-                waitingOnUseConfirmation = false;
+                    ConfirmBuffItemUsed("Rare chat confirmation");
+                    return;
+                }
+
+                // Original confirmation for non-rare buff items.
+                if (e.Color == 7 &&
+                    !string.IsNullOrEmpty(e.Text) &&
+                    !string.IsNullOrEmpty(usingItemName) &&
+                    e.Text.Contains(usingItemName))
+                {
+
+                    ConfirmBuffItemUsed("Chat confirmation");
+                }
             }
             catch (Exception ex)
             {
                 Util.LogException(ex);
             }
         }
+        private void ConfirmBuffItemUsed(string reason)
+        {
+            if (!waitingOnUseConfirmation || usingItemId == 0)
+                return;
 
+            Util.WriteToDebugLog(
+                $"Used: {usingItemName} ({usingItemId}) - {reason}");
+
+            itemBundle.RemoveItem(usingItemId);
+
+            usingItemId = 0;
+            usingItemName = null;
+
+            didUseRareAndNeedsConfirmation = false;
+            waitingOnUseConfirmation = false;
+        }
         public void Exit(Machine machine)
         {
             try

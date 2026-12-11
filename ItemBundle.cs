@@ -478,14 +478,14 @@ namespace DoThingsBot {
                 if (GetCraftMode() == CraftMode.InfiniteDye)
                     return true;
 
+                if (HasOnlyBuffItems()) return true;
+
                 if (GetSalvages().Count == 0) {
                     return CheckValidRecipe();
                 }
 
                 int targetId = GetTargetId();
                 WorldObject targetWo = CoreManager.Current.WorldFilter[targetId];
-
-                if (HasOnlyBuffItems()) return true;
 
                 // no target
                 if (targetId == 0) {
