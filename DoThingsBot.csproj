@@ -208,9 +208,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="app.config" />
-    <None Include="BuildInstaller.ps1" />
-    <None Include="DoThingsBot.iss" />
-    <None Include="Install.nsi" />
     <None Include="Installer\BuildInstaller.ps1" />
     <None Include="Installer\DoThingsBot.iss" />
     <None Include="Installer\Install.nsi" />
