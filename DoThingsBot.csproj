@@ -208,6 +208,13 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="app.config" />
+    <None Include="BuildInstaller.ps1" />
+    <None Include="DoThingsBot.iss" />
+    <None Include="Install.nsi" />
+    <None Include="Installer\BuildInstaller.ps1" />
+    <None Include="Installer\DoThingsBot.iss" />
+    <None Include="Installer\Install.nsi" />
+    <None Include="Installer\README.md" />
     <None Include="MagTools\license.md" />
     <None Include="packages.config" />
   </ItemGroup>
@@ -361,4 +368,7 @@
   <Target Name="AfterBuild">
   </Target>
   -->
+  <PropertyGroup>
+    <PostBuildEvent>powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)Installer\BuildInstaller.ps1" -SkipBuild -InnoCompiler "C:\Program Files\Inno Setup 7\ISCC.exe"</PostBuildEvent>
+  </PropertyGroup>
 </Project>

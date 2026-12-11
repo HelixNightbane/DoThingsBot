@@ -8,6 +8,9 @@ namespace DoThingsBot {
     public enum TinkerType {
         Unknown = 0,
         Weapon = 1,
+        MagicItem = 2,
+        Item = 3,
+        Armor = 4,
     }
 
     public enum Material {
@@ -354,10 +357,10 @@ namespace DoThingsBot {
                 case 17: return new SalvageData(TinkerType.Unknown, "Bloodstone");
                 case 18: return new SalvageData(TinkerType.Unknown, "Carnelian");
                 case 19: return new SalvageData(TinkerType.Unknown, "Citrine");
-                case 20: return new SalvageData(TinkerType.Unknown, "Diamond");
+                case 20: return new SalvageData(TinkerType.Item, "Diamond");
                 case 21: return new SalvageData(TinkerType.Weapon, "Emerald");
                 case 22: return new SalvageData(TinkerType.Weapon, "Fire Opal");
-                case 23: return new SalvageData(TinkerType.Unknown, "Green Garnet");
+                case 23: return new SalvageData(TinkerType.MagicItem, "Green Garnet");
                 case 24: return new SalvageData(TinkerType.Unknown, "Green Jade");
                 case 25: return new SalvageData(TinkerType.Unknown, "Hematite");
                 case 26: return new SalvageData(TinkerType.Weapon, "Imperial Topaz");
@@ -372,8 +375,8 @@ namespace DoThingsBot {
                 case 35: return new SalvageData(TinkerType.Weapon, "Red Garnet");
                 case 36: return new SalvageData(TinkerType.Unknown, "Red Jade");
                 case 37: return new SalvageData(TinkerType.Unknown, "Rose Quartz");
-                case 38: return new SalvageData(TinkerType.Unknown, "Ruby");
-                case 39: return new SalvageData(TinkerType.Unknown, "Sapphire");
+                case 38: return new SalvageData(TinkerType.Item, "Ruby");
+                case 39: return new SalvageData(TinkerType.Item, "Sapphire");
                 case 40: return new SalvageData(TinkerType.Unknown, "Smoky Quartz");
                 case 41: return new SalvageData(TinkerType.Weapon, "Sunstone");
                 case 42: return new SalvageData(TinkerType.Unknown, "Tiger Eye");
@@ -384,11 +387,11 @@ namespace DoThingsBot {
                 case 47: return new SalvageData(TinkerType.Weapon, "White Sapphire");
                 case 48: return new SalvageData(TinkerType.Unknown, "Yellow Garnet");
                 case 49: return new SalvageData(TinkerType.Unknown, "Yellow Topaz");
-                case 50: return new SalvageData(TinkerType.Unknown, "Zircon");
+                case 50: return new SalvageData(TinkerType.Armor, "Zircon");
                 case 51: return new SalvageData(TinkerType.Unknown, "Ivory");
                 case 52: return new SalvageData(TinkerType.Unknown, "Leather");
                 case 53: return new SalvageData(TinkerType.Unknown, "Dillo Hide");
-                case 54: return new SalvageData(TinkerType.Unknown, "Gromnie Hide");
+                case 54: return new SalvageData(TinkerType.Item, "Gromnie Hide");
                 case 55: return new SalvageData(TinkerType.Unknown, "Reed Shark Hide");
                 case 56: return new SalvageData(TinkerType.Unknown, "Metal");
                 case 57: return new SalvageData(TinkerType.Weapon, "Brass");

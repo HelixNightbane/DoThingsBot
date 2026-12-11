@@ -59,47 +59,89 @@ namespace DoThingsBot.FSM.States {
         private DateTime firstThought = DateTime.UtcNow;
         private bool didFail = false;
 
-        public void Think(Machine machine) {
-            try {
-                if (DateTime.UtcNow - firstThought > TimeSpan.FromSeconds(10)) {
-                    if (!didFail) {
+        public void Think(Machine machine)
+        {
+            try
+            {
+                if (DateTime.UtcNow - firstThought > TimeSpan.FromSeconds(10))
+                {
+                    if (!didFail)
+                    {
                         didFail = true;
-                        ChatManager.Tell(itemBundle.GetOwner(), "The tinkering request timed out, probably because something went wrong.");
-                        _machine.ChangeState(new BotTinkering_CancelledState(itemBundle));
+
+                        ChatManager.Tell(
+                            itemBundle.GetOwner(),
+                            "The tinkering request timed out, probably because something went wrong.");
+
+                        _machine.ChangeState(
+                            new BotTinkering_CancelledState(itemBundle));
                     }
                     return;
                 }
 
-                if (DateTime.UtcNow - lastThought > TimeSpan.FromSeconds(2)) {
+                if (DateTime.UtcNow - lastThought > TimeSpan.FromSeconds(2))
+                {
                     lastThought = DateTime.UtcNow;
                     bool itemsNeedIds = false;
 
-                    foreach (int id in itemBundle.GetItems()) {
-                        Decal.Adapter.Wrappers.WorldObject wo = CoreManager.Current.WorldFilter[id];
+                    foreach (int id in itemBundle.GetItems())
+                    {
+                        var wo = CoreManager.Current.WorldFilter[id];
 
-                        if (!wo.HasIdData && !requestedIds.Contains(wo.Id)) {
+                        // Protect against missing or invalid objects.
+                        if (wo == null || wo.Id == 0)
+                        {
+                            Util.WriteToDebugLog(
+                                $"TrySuccess: Invalid item in bundle: 0x{id:X8}");
+                            continue;
+                        }
+
+                        if (!wo.HasIdData)
+                        {
                             itemsNeedIds = true;
-                            requestedIds.Add(wo.Id);
-                            CoreManager.Current.Actions.RequestId(wo.Id);
+
+                            if (!requestedIds.Contains(id))
+                            {
+                                requestedIds.Add(id);
+                                CoreManager.Current.Actions.RequestId(id);
+                            }
                         }
                     }
 
-                    if (itemsNeedIds) {
+                    if (itemsNeedIds)
+                    {
                         return;
                     }
 
-                    if (CoreManager.Current.Actions.BusyState != 0) {
+                    if (CoreManager.Current.Actions.BusyState != 0)
+                    {
                         return;
                     }
 
-                    if (!hasDoneCrafting) {
+                    if (!hasDoneCrafting)
+                    {
+                        var source = CoreManager.Current.WorldFilter[useItem];
+                        var target = CoreManager.Current.WorldFilter[targetItem];
+
+                        if (source == null || source.Id == 0 ||
+                            target == null || target.Id == 0)
+                        {
+
+                            Util.WriteToDebugLog(
+                                $"TrySuccess: Invalid crafting targets. " +
+                                $"Source=0x{useItem:X8}, Target=0x{targetItem:X8}");
+
+                            return;
+                        }
+
                         CoreManager.Current.Actions.ApplyItem(useItem, targetItem);
                     }
-
-                    //Util.WriteToChat(String.Format("{0}: Thinking", Name));
                 }
             }
-            catch (Exception e) { Util.LogException(e); }
+            catch (Exception e)
+            {
+                Util.LogException(e);
+            }
         }
         private bool didFinish = false;
 
