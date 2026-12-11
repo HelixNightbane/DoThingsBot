@@ -1130,6 +1130,21 @@ namespace DoThingsBot {
             catch (Exception e) { Util.LogException(e); return new List<WorldObject>(); }
         }
 
+        public TinkerType GetTinkerType() {
+            try {
+                foreach (int id in playerData.itemIds) {
+                    WorldObject item = CoreManager.Current.WorldFilter[id];
+
+                    if (item != null && Salvage.IsSalvage(item)) {
+                        return Salvage.GetFromWorldObject(item).tinkerType;
+                    }
+                }
+
+                return TinkerType.Unknown;
+            }
+            catch (Exception e) { Util.LogException(e); return TinkerType.Unknown; }
+        }
+
         private bool IsWorldObjectTinkerable(WorldObject wo) {
             try {
                 if (wo != null && wo.Values(LongValueKey.Workmanship) >= 1) {
@@ -1163,11 +1178,14 @@ namespace DoThingsBot {
             return CraftMode.Unknown;
         }
 
-        internal bool HasBuffItems() {
-            foreach (var item in playerData.itemIds) {
+        internal bool HasBuffItems()
+        {
+            foreach (var item in playerData.itemIds)
+            {
                 var wo = CoreManager.Current.WorldFilter[item];
 
-                if (Util.IsValidBuffItem(wo)) {
+                if (wo != null && wo.Id != 0 && Util.IsValidBuffItem(wo))
+                {
                     return true;
                 }
             }
@@ -1175,14 +1193,17 @@ namespace DoThingsBot {
             return false;
         }
 
-        internal List<int> GetBuffItems() {
+        internal List<int> GetBuffItems()
+        {
             var buffItems = new List<int>();
 
-            foreach (var item in playerData.itemIds) {
+            foreach (var item in playerData.itemIds)
+            {
                 var wo = CoreManager.Current.WorldFilter[item];
 
-                if (Util.IsValidBuffItem(wo)) {
-                    buffItems.Add(wo.Id);
+                if (wo != null && wo.Id != 0 && Util.IsValidBuffItem(wo))
+                {
+                    buffItems.Add(item);
                 }
             }
 

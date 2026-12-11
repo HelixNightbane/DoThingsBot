@@ -103,7 +103,15 @@ namespace DoThingsBot.FSM.States {
                     }
                     else if (itemBundle.targetType == CraftTargetType.Weapon && itemBundle.weaponType == WeaponType.Wand)
                     {
-                        itemBundle.SetEquipMode(EquipMode.TinkerMagic);
+                        var tinkerType = itemBundle.GetTinkerType();
+                        if (tinkerType == TinkerType.MagicItem)
+                        {
+                            itemBundle.SetEquipMode(EquipMode.TinkerMagic);
+                        }
+                        else
+                        {
+                            itemBundle.SetEquipMode(EquipMode.TinkerWeapon);
+                        }
                         machine.ChangeState(new BotEquipItemsState(itemBundle));
                         return;
                     }

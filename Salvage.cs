@@ -8,6 +8,7 @@ namespace DoThingsBot {
     public enum TinkerType {
         Unknown = 0,
         Weapon = 1,
+        MagicItem = 2,
     }
 
     public enum Material {
@@ -357,7 +358,7 @@ namespace DoThingsBot {
                 case 20: return new SalvageData(TinkerType.Unknown, "Diamond");
                 case 21: return new SalvageData(TinkerType.Weapon, "Emerald");
                 case 22: return new SalvageData(TinkerType.Weapon, "Fire Opal");
-                case 23: return new SalvageData(TinkerType.Unknown, "Green Garnet");
+                case 23: return new SalvageData(TinkerType.MagicItem, "Green Garnet");
                 case 24: return new SalvageData(TinkerType.Unknown, "Green Jade");
                 case 25: return new SalvageData(TinkerType.Unknown, "Hematite");
                 case 26: return new SalvageData(TinkerType.Weapon, "Imperial Topaz");
