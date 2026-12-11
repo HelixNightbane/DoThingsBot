@@ -8,6 +8,8 @@ Schubaal
 
 HelixNightbane
 
+Brycter
+
 # Installation:
  - Requires Decal / Virindi View System (comes with virindi bundle)
  - Download and run .exe file (default unzip location C:\Games\Decal Plugins\DoThingsBot)
