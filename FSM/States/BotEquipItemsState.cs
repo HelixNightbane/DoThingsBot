@@ -117,11 +117,17 @@ namespace DoThingsBot.FSM.States {
             catch (Exception ex) { Util.LogException(ex); }
         }
 
-        public void Exit(Machine machine) {
-            try {
-
+        public void Exit(Machine machine)
+        {
+            try
+            {
+                CoreManager.Current.WorldFilter.ChangeObject -=
+                    WorldFilter_ChangeObject;
             }
-            catch (Exception e) { Util.LogException(e); }
+            catch (Exception e)
+            {
+                Util.LogException(e);
+            }
         }
 
         public void GoToNextState() {

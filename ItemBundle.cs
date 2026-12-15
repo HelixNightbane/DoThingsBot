@@ -1,5 +1,6 @@
 ﻿using Decal.Adapter;
 using Decal.Adapter.Wrappers;
+using DoThingsBot.Lib;
 using DoThingsBot.Lib.Recipes;
 using Newtonsoft.Json;
 using System;
@@ -101,6 +102,12 @@ namespace DoThingsBot {
         public int? RequestedFinalTink = null;
 
         public bool CollectingAdditionalBuffItems = false;
+        public JobSuspensionManager.SuspendedJob PendingRelogJob;
+
+        public int PendingRelogDelaySeconds;
+
+        public int RareReloggedForItemId;
+
         public ItemBundle() {
         }
 
@@ -307,7 +314,7 @@ namespace DoThingsBot {
                     playerData = new PlayerData(GetOwner());
                 }
 
-                if (playerData.itemIds.Count > 0) {
+                if(!WasPaused && playerData.itemIds.Count > 0) {
                     foreach (int id in playerData.itemIds) {
                         if (!playerData.stolenItemIds.Contains(id)) {
                             playerData.stolenItemIds.Add(id);
@@ -555,29 +562,37 @@ namespace DoThingsBot {
             catch (Exception ex) { Util.LogException(ex); }
         }
 
-        internal void Pause() {
-            try {
-                IsPaused = true;
+        internal void MarkAsActive()
+        {
+            try
+            {
                 SavePlayerData();
 
-                var src = Path.Combine(Util.GetPlayerDataDirectory(), GetOwner() + ".json");
-                var dest = Path.Combine(Util.GetResumablePlayersDataDirectory(), GetOwner() + ".json");
+                var src = Path.Combine(
+                    Util.GetPlayerDataDirectory(),
+                    GetOwner() + ".json");
 
-                File.Copy(src, dest, true);
+                var dest = Path.Combine(
+                    Util.GetResumablePlayersDataDirectory(),
+                    GetOwner() + ".json");
+
+                // SavePlayerData already writes here
+                // when the resumable file exists.
+                if (!File.Exists(dest))
+                {
+                    File.Copy(src, dest, false);
+                }
             }
-            catch (Exception ex) { Util.LogException(ex); }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+            }
         }
 
-        internal void MarkAsActive() {
-            try {
-                SavePlayerData();
-
-                var src = Path.Combine(Util.GetPlayerDataDirectory(), GetOwner() + ".json");
-                var dest = Path.Combine(Util.GetResumablePlayersDataDirectory(), GetOwner() + ".json");
-
-                File.Copy(src, dest, true);
-            }
-            catch (Exception ex) { Util.LogException(ex); }
+        internal void Pause()
+        {
+            IsPaused = true;
+            MarkAsActive();
         }
 
         public bool CheckIsValid() {
@@ -607,12 +622,6 @@ namespace DoThingsBot {
 
                 if (Util.IsValidBuffItem(wo) && Util.CanUseBuffItem(wo))
                 {
-                    if (Util.IsRare(wo) && !Spells.CanUseRare())
-                    {
-                        invalidReason = $"I need to wait {Util.GetFriendlyTimeDifference((ulong)Spells.GetTimeUntilCanUseRareAgain())} until I can use another rare.";
-                        return false;
-                    }
-
                     return true;
                 }
 

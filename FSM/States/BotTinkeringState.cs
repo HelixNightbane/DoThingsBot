@@ -52,6 +52,17 @@ namespace DoThingsBot.FSM.States {
 
         void ChatManager_ChatCommand(object sender, ChatCommandEventArgs e) {
             try {
+                if (JobSuspensionManager.HasSuspendedJob())
+                    return;
+
+                if (!string.Equals(
+                        e.PlayerName,
+                        itemBundle.GetOwner(),
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
                 if (_machine.IsOrWillBeInState("BotTinkering_AwaitCommandState")) return;
 
                 switch (e.Command) {
@@ -67,7 +78,34 @@ namespace DoThingsBot.FSM.States {
             catch (Exception ex) { Util.LogException(ex); }
         }
 
-        public void Think(Machine machine) {
+        public void Think(Machine machine)
+        {
+            if (itemBundle.PendingRelogJob != null)
+            {
+                var job = itemBundle.PendingRelogJob;
+                int delay = itemBundle.PendingRelogDelaySeconds;
+
+                itemBundle.PendingRelogJob = null;
+
+                // Unsubscribe the child state's chat listener.
+                if (_machine.CurrentState != null)
+                {
+                    _machine.CurrentState.Exit(_machine);
+                }
+
+                _machine.Stop();
+
+                // Transition the MAIN machine, not the
+                // nested tinkering machine.
+                machine.ChangeState(
+                    new BotRelogJobState(
+                        itemBundle,
+                        job,
+                        delay));
+
+                return;
+            }
+
             if (didCancel) return;
 
             if (itemBundle.CollectingAdditionalBuffItems)

@@ -143,6 +143,14 @@ namespace DoThingsBot {
         public void Dispose() {
 
             CoreManager.Current.RenderFrame -= new EventHandler<EventArgs>(Current_RenderFrame);
+            CoreManager.Current.WorldFilter.EnterTrade -= WorldFilter_EnterTrade;
+
+            CoreManager.Current.WorldFilter.EndTrade -= WorldFilter_EndTrade;
+
+            if (_chatManager != null)
+            {
+                _chatManager.Dispose();
+            }
 
             Dispose(true);
 
@@ -216,6 +224,26 @@ namespace DoThingsBot {
             }
 
             if (string.IsNullOrEmpty(e.Command)) return;
+            
+            if (JobSuspensionManager.HasSuspendedJob())
+            {
+                ChatManager.Tell(
+                    e.PlayerName,
+                    "I am currently restoring a suspended job. " +
+                    "Please try again shortly.");
+
+                return;
+            }
+
+            if (_machine.IsInState("BotIdleState") &&
+                !_machine.IsStrictlyIdle())
+            {
+                ChatManager.Tell(
+                    e.PlayerName,
+                    "I am starting another job. Please try again.");
+
+                return;
+            }
 
             switch (e.Command) {
                 case "help":
@@ -1083,10 +1111,22 @@ namespace DoThingsBot {
                     Stop();
                 }
 
-                if (isRunning) {
+                if (isRunning)
+                {
+                    if (JobSuspensionManager.HasSuspendedJob() &&
+                        _machine.IsInState("BotIdleState"))
+                    {
+                        if (_machine.IsStrictlyIdle())
+                        {
+                            TryResumeSuspendedJob();
+                        }
+
+                        return;
+                    }
+
                     DangerousMonsterDetector.Think();
 
-                    if (_machine.IsInState("BotIdleState") && DateTime.UtcNow - lastDequeue > TimeSpan.FromMilliseconds(1000)) {
+                    if (_machine.IsStrictlyIdle() && DateTime.UtcNow - lastDequeue > TimeSpan.FromMilliseconds(1000)) {
                         if (queue.Count > 0) {
                             if (!HasPausedJobs() || !TryResumePausedJob()) {
                                 lastDequeue = DateTime.UtcNow;
@@ -1136,7 +1176,177 @@ namespace DoThingsBot {
 
             return fileList.Length > 0;
         }
+        private DateTime lastSuspendedJobCheck = DateTime.MinValue;
 
+        private void TryResumeSuspendedJob()
+        {
+            if (DateTime.UtcNow - lastSuspendedJobCheck <
+                TimeSpan.FromSeconds(3))
+            {
+                return;
+            }
+
+            lastSuspendedJobCheck = DateTime.UtcNow;
+
+            try
+            {
+                var job = JobSuspensionManager.Load();
+
+                if (job == null)
+                    return;
+
+                if (LoginManager.HasPendingLogin())
+                    return;
+
+                if (DateTime.UtcNow < job.ResumeAfterUtc)
+                    return;
+
+                if (!string.Equals(
+                        job.Character,
+                        Globals.Core.CharacterFilter.Name,
+                        StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(
+                        job.Server,
+                        Globals.Core.CharacterFilter.Server,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    Util.WriteToDebugLog(
+                        "[JobSuspension] Wrong character or server.");
+
+                    return;
+                }
+
+                if (job.ResumeState !=
+                    "BotTinkering_UseBuffItemsState")
+                {
+                    Util.WriteToDebugLog(
+                        "[JobSuspension] Unsupported resume state.");
+
+                    return;
+                }
+
+                if (!JobSuspensionManager.OwnsAllItems(
+                        job.ItemIds))
+                {
+                    Util.WriteToDebugLog(
+                        "[JobSuspension] Waiting for customer inventory.");
+
+                    return;
+                }
+
+                bool needsIdData = false;
+
+                foreach (int id in job.ItemIds)
+                {
+                    var wo = CoreManager.Current.WorldFilter[id];
+
+                    if (wo == null || wo.Id == 0)
+                        return;
+
+                    if (!wo.HasIdData)
+                    {
+                        needsIdData = true;
+                        CoreManager.Current.Actions.RequestId(id);
+                    }
+                }
+
+                if (needsIdData)
+                    return;
+
+                string path = Path.Combine(
+                    Util.GetResumablePlayersDataDirectory(),
+                    job.Owner + ".json");
+
+                if (!File.Exists(path))
+                {
+                    Util.WriteToChat(
+                        "[JobSuspension] Missing player data.");
+
+                    return;
+                }
+
+                // Validate before constructing ItemBundle.
+                var saved =
+                    Newtonsoft.Json.JsonConvert
+                        .DeserializeObject<PlayerData>(
+                            File.ReadAllText(path));
+
+                if (saved == null ||
+                    saved.jobType != "tinker" ||
+                    !new HashSet<int>(saved.itemIds)
+                        .SetEquals(job.ItemIds))
+                {
+                    Util.WriteToChat(
+                        "[JobSuspension] Saved job inventory mismatch.");
+
+                    return;
+                }
+
+                var bundle = new ItemBundle(job.Owner);
+
+                if (!bundle.DidLoad ||
+                    !bundle.WasPaused ||
+                    bundle.playerData == null ||
+                    !new HashSet<int>(bundle.GetItems())
+                        .SetEquals(job.ItemIds))
+                {
+                    Util.WriteToChat(
+                        "[JobSuspension] Unable to restore bundle.");
+
+                    return;
+                }
+
+                // These are verified active customer items,
+                // not lost items.
+                var activeIds = new HashSet<int>(job.ItemIds);
+
+                bundle.playerData.stolenItemIds.RemoveAll(
+                    id => activeIds.Contains(id));
+
+                bundle.SetCraftMode(CraftMode.WeaponTinkering);
+                bundle.SetEquipMode(EquipMode.Tinker);
+
+                bundle.TinkPlanApproved = false;
+
+                bundle.RequestedFinalTink =
+                    job.RequestedFinalTink;
+
+                bundle.RareReloggedForItemId =
+                    job.NextRareId;
+
+                bundle.SetItemTargets();
+
+                var target = bundle.GetTargetItem();
+
+                if (target != null && target.Id != 0)
+                {
+                    bundle.tinkerCount = target.Values(
+                        LongValueKey.NumberTimesTinkered);
+                }
+
+                bundle.SavePlayerData();
+
+                var nextState = new BotStartState(bundle);
+
+                JobSuspensionManager.Clear();
+
+                currentItemBundle = bundle;
+
+                ChatManager.Tell(
+                    job.Owner,
+                    "I'm back! Resuming your tinkering request.");
+
+                Util.WriteToDebugLog(
+                    $"[JobSuspension] Resuming {job.JobId} " +
+                    $"for {job.Owner}");
+
+                _machine.ChangeState(nextState);
+            }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+            }
+        }
         private bool TryResumePausedJob() {
             DirectoryInfo d = new DirectoryInfo(Util.GetResumablePlayersDataDirectory());
             FileInfo[] fileList = d.GetFiles("*.json");

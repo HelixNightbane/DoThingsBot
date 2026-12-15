@@ -186,11 +186,13 @@ namespace DoThingsBot {
                     e.Text,
                     () => Globals.DoThingsBot != null &&
                           Globals.DoThingsBot._machine != null &&
-                          Globals.DoThingsBot._machine.IsInState("BotIdleState") &&
+                          Globals.DoThingsBot._machine.IsStrictlyIdle() &&
+                          !JobSuspensionManager.HasSuspendedJob() &&
                           !Globals.DoThingsBot.HasTradeOpen() &&
                           Globals.DoThingsBot.queue.Count == 0 &&
                           (Globals.DoThingsBot.currentItemBundle == null ||
-                           Globals.DoThingsBot.currentItemBundle.GetItems().Count == 0)))
+                           Globals.DoThingsBot.currentItemBundle
+                               .GetItems().Count == 0)))
                 {
                     e.Eat = true;
                     return;

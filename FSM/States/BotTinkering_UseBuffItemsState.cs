@@ -22,6 +22,10 @@ namespace DoThingsBot.FSM.States
 
         private int usingItemId;
         private string usingItemName;
+        private bool usingRare;
+
+        private DateTime lastConfirmedRareAt =
+            DateTime.MinValue;
 
         public BotTinkering_UseBuffItemsState(ItemBundle items)
         {
@@ -73,7 +77,7 @@ namespace DoThingsBot.FSM.States
                 }
 
                 // Original confirmation for non-rare buff items.
-                if (e.Color == 7 &&
+                if (!usingRare && e.Color == 7 &&
                     !string.IsNullOrEmpty(e.Text) &&
                     !string.IsNullOrEmpty(usingItemName) &&
                     e.Text.Contains(usingItemName))
@@ -94,7 +98,13 @@ namespace DoThingsBot.FSM.States
 
             Util.WriteToDebugLog(
                 $"Used: {usingItemName} ({usingItemId}) - {reason}");
+            
+            if (usingRare)
+            {
+                lastConfirmedRareAt = DateTime.UtcNow;
+            }
 
+            firstThought = DateTime.UtcNow;
             itemBundle.RemoveItem(usingItemId);
 
             usingItemId = 0;
@@ -153,14 +163,24 @@ namespace DoThingsBot.FSM.States
             }
 
             if (CoreManager.Current.Actions.BusyState != 0 ||
-                waitingOnUseConfirmation)
+                waitingOnUseConfirmation ||
+                Globals.DoThingsBot.HasTradeOpen())
             {
                 return;
             }
 
-            if (itemBundle.HasBuffItems())
+            var usableBuffItems = itemBundle.GetBuffItems().FindAll(id =>
             {
-                var itemId = itemBundle.GetBuffItem();
+                var item = CoreManager.Current.WorldFilter[id];
+
+                return item != null &&
+                       item.Id != 0 &&
+                       Util.CanUseBuffItem(item);
+            });
+
+            if (usableBuffItems.Count > 0)
+            {
+                var itemId = usableBuffItems[0];
                 var wo = CoreManager.Current.WorldFilter[itemId];
 
                 if (wo == null || wo.Id == 0)
@@ -172,9 +192,74 @@ namespace DoThingsBot.FSM.States
                     return;
                 }
 
+                if (Util.IsRare(wo))
+                {
+                    int remaining =
+                        (int)Spells.GetTimeUntilCanUseRareAgain();
+
+                    // Also account for a rare that was just confirmed,
+                    // in case its enchantment hasn't appeared yet.
+                    if (lastConfirmedRareAt != DateTime.MinValue)
+                    {
+                        int elapsed = (int)(
+                            DateTime.UtcNow - lastConfirmedRareAt
+                        ).TotalSeconds;
+
+                        remaining = Math.Max(
+                            remaining,
+                            180 - elapsed);
+                    }
+
+                    // The completed relog already waited for this rare.
+                    // Allow one attempt rather than relogging indefinitely
+                    // if the client-side enchantment timer is stale.
+                    if (itemBundle.RareReloggedForItemId == itemId)
+                    {
+                        itemBundle.RareReloggedForItemId = 0;
+
+                        Util.WriteToDebugLog(
+                            "[RareLayering] Attempting rare after relog.");
+                    }
+                    else if (remaining > 0)
+                    {
+                        int delay = remaining + 5;
+
+                        try
+                        {
+                            var job = JobSuspensionManager.Prepare(
+                                itemBundle,
+                                Name,
+                                delay,
+                                itemId);
+
+                            itemBundle.PendingRelogJob = job;
+                            itemBundle.PendingRelogDelaySeconds = delay;
+
+                            return;
+                        }
+                        catch (Exception ex)
+                        {
+                            Util.LogException(ex);
+
+                            ChatManager.Tell(
+                                itemBundle.GetOwner(),
+                                "I couldn't safely schedule a relog. " +
+                                "I will return your remaining items.");
+
+                            machine.ChangeState(
+                                new BotTinkering_FinishedState(
+                                    itemBundle));
+
+                            return;
+                        }
+                    }
+                }
+
                 // Cache properties BEFORE consuming the item.
                 usingItemId = itemId;
                 usingItemName = wo.Name;
+
+                usingRare = Util.IsRare(wo);
 
                 if (string.IsNullOrEmpty(usingItemName))
                 {
@@ -201,7 +286,7 @@ namespace DoThingsBot.FSM.States
                 return;
             }
 
-            if (!itemBundle.HasItems())
+            if (itemBundle.GetSalvages().Count == 0)
             {
                 machine.ChangeState(
                     new BotTinkering_FinishedState(itemBundle));

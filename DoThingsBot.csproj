@@ -115,6 +115,8 @@
     <Compile Include="DoThingsBot.Filter\FilterHeartbeat.cs" />
     <Compile Include="DoThingsBot.Filter\RelogRequest.cs" />
     <Compile Include="DoThingsBot.Filter\RelogRequestStore.cs" />
+    <Compile Include="FSM\States\BotRelogJobState.cs" />
+    <Compile Include="Lib\JobSuspensionManager.cs" />
     <Compile Include="Lib\LoginCommands.cs" />
     <Compile Include="Lib\LoginManager.cs" />
     <Compile Include="FSM\Machine.cs" />

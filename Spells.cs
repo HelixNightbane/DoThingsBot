@@ -465,36 +465,41 @@ namespace DoThingsBot {
             return true;
         }
 
-        public static bool CanUseRare() {
-            FileService fs = CoreManager.Current.Filter<FileService>();
-
-            for (var i = 0; i < CoreManager.Current.CharacterFilter.Enchantments.Count; i++) {
-                var enchantment = CoreManager.Current.CharacterFilter.Enchantments[i];
-                var spell = fs.SpellTable.GetById(enchantment.SpellId);
-                if (spell.Name.Contains("Prodigal") && enchantment.Duration - enchantment.TimeRemaining < 60 * 3) {
-                    return false;
-                }
-            }
-
-            return true;
+        public static bool CanUseRare()
+        {
+            return GetTimeUntilCanUseRareAgain() == 0;
         }
 
-        public static ulong GetTimeUntilCanUseRareAgain() {
+        public static ulong GetTimeUntilCanUseRareAgain()
+        {
             FileService fs = CoreManager.Current.Filter<FileService>();
-            double shortest = double.MaxValue;
 
-            for (var i = 0; i < CoreManager.Current.CharacterFilter.Enchantments.Count; i++) {
-                var enchantment = CoreManager.Current.CharacterFilter.Enchantments[i];
+            double remainingCooldown = 0;
+
+            for (var i = 0;
+                 i < CoreManager.Current.CharacterFilter.Enchantments.Count;
+                 i++)
+            {
+                var enchantment =
+                    CoreManager.Current.CharacterFilter.Enchantments[i];
+
                 var spell = fs.SpellTable.GetById(enchantment.SpellId);
-                if (spell.Name.Contains("Prodigal") && enchantment.Duration - enchantment.TimeRemaining < 60 * 3) {
-                    if (enchantment.Duration - enchantment.TimeRemaining < shortest) {
-                        shortest = enchantment.Duration - enchantment.TimeRemaining;
-                        Util.WriteToChat($"{enchantment.Duration} {enchantment.TimeRemaining} {enchantment.Duration - enchantment.TimeRemaining}");
-                    }
-                }
+
+                if (!spell.Name.Contains("Prodigal"))
+                    continue;
+
+                double elapsed =
+                    enchantment.Duration - enchantment.TimeRemaining;
+
+                double remaining = 180 - elapsed;
+
+                remainingCooldown = Math.Max(
+                    remainingCooldown,
+                    remaining);
             }
 
-            return (60*3) - (ulong)shortest;
+            return (ulong)Math.Ceiling(
+                Math.Max(0, remainingCooldown));
         }
 
         public static string itemEnchantmentAlreadyHadReason = "";

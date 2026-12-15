@@ -56,6 +56,16 @@ namespace DoThingsBot.FSM.States {
 
         public void Think(Machine machine) {
             if (didCancel) return;
+            var finishedState = _machine.CurrentState as BotTrading_FinishedState;
+
+            if (finishedState != null &&
+                !finishedState.ReadyToContinue &&
+                DateTime.UtcNow - firstThought <
+                    TimeSpan.FromSeconds(180))
+            {
+                _machine.Think();
+                return;
+            }
 
             if (DateTime.UtcNow - firstThought > TimeSpan.FromSeconds(180)) {
                 if (!didFail) {
