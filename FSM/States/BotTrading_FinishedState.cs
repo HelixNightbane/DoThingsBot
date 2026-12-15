@@ -16,13 +16,7 @@ namespace DoThingsBot.FSM.States {
             itemBundle.SavePlayerData();
             
             if (itemBundle.GetCraftMode() != CraftMode.GiveBackItems) {
-                if (itemBundle.GetSalvages().Count > 6) {
-                    ChatManager.Tell(items.GetOwner(), String.Format("I will apply the salvages to your {0} in the following order:", Util.GetItemName(items.GetTargetItem())));
-                    ChatManager.Tell(items.GetOwner(), String.Format("{0}", items.sortedSalvageNames));
-                }
-                else if (itemBundle.GetSalvages().Count > 1) {
-                    ChatManager.Tell(items.GetOwner(), String.Format("I will apply the salvages to your {0} in this order: {1}", Util.GetItemName(items.GetTargetItem()), items.sortedSalvageNames));
-                }
+                return;
             }
             else {
                 ChatManager.Tell(items.GetOwner(), "You should have all of your items back.  If you don't think so, try the lostitems command or leave me a message.");

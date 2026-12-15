@@ -1303,8 +1303,19 @@ namespace DoThingsBot {
                 bundle.playerData.stolenItemIds.RemoveAll(
                     id => activeIds.Contains(id));
 
-                bundle.SetCraftMode(CraftMode.WeaponTinkering);
-                bundle.SetEquipMode(EquipMode.Tinker);
+                var tinkerType = bundle.GetTinkerType();
+
+                if (tinkerType != TinkerType.Unknown)
+                {
+                    bundle.SetEquipMode(
+                        TinkeringEquipment.GetEquipMode(
+                            tinkerType));
+                }
+                else
+                {
+                    bundle.SetEquipMode(
+                        EquipMode.Tinker);
+                }
 
                 bundle.TinkPlanApproved = false;
 

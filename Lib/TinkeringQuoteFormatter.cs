@@ -10,8 +10,9 @@ namespace DoThingsBot.Lib
         public const double HighSuccessThreshold = 99.99;
 
         public static List<string> BuildQuote(
-            ItemBundle bundle,
-            bool condensed = true)
+             ItemBundle bundle,
+             bool condensed = true,
+             Dictionary<int, double> brillianceChances = null)
         {
             var messages = new List<string>();
 
@@ -106,9 +107,30 @@ namespace DoThingsBot.Lib
                     : TinkeringCalculator.FormatPercentage(
                         chance);
 
-                messages.Add(
+                string line =
                     $"T{tinkNumber}: {salvageName} - " +
-                    formattedChance);
+                    formattedChance;
+
+                double brillianceChance;
+
+                if (!foolproof &&
+                    chance <= HighSuccessThreshold &&
+                    brillianceChances != null &&
+                    brillianceChances.TryGetValue(
+                        id, out brillianceChance) &&
+                    brillianceChance > chance)
+                {
+                    string projected =
+                        TinkeringCalculator.FormatPercentage(
+                            brillianceChance);
+
+                    if (projected != formattedChance)
+                    {
+                        line += " | Brill: " + projected;
+                    }
+                }
+
+                messages.Add(line);
             }
 
             flushGroup();

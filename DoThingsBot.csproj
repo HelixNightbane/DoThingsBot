@@ -166,6 +166,7 @@
     <Compile Include="Lib\Recipes\RecipeStep.cs" />
     <Compile Include="Lib\TinkeringAdvisor.cs" />
     <Compile Include="Lib\TinkeringCalculator.cs" />
+    <Compile Include="Lib\TinkeringEquipment.cs" />
     <Compile Include="Lib\TinkeringQuoteFormatter.cs" />
     <Compile Include="Lib\TinkeringRareCatalog.cs" />
     <Compile Include="Lib\TinkeringScenario.cs" />

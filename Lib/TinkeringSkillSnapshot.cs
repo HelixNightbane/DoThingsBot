@@ -101,6 +101,45 @@ namespace DoThingsBot.Lib
                         remaining;
                 }
             }
+            
+            Util.WriteToDebugLog(
+                $"[TinkerAdvisor] Skill={snapshot.SkillType}, " +
+                $"Effective={snapshot.EffectiveSkill}, " +
+                $"Craftsman={snapshot.CraftsmanRanks}, " +
+                $"CharmedSmith={snapshot.HasCharmedSmith}");
+
+            Util.WriteToDebugLog(
+                $"[TinkerAdvisor] Brilliance=" +
+                $"{snapshot.HasBrilliance}, " +
+                $"Remaining=" +
+                $"{snapshot.GetRemainingSeconds("Brilliance"):F1}s");
+
+            foreach (var enchantment in
+                snapshot.ActiveEnchantments)
+            {
+                if (enchantment.Key.IndexOf(
+                        "Prodigal",
+                        StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Util.WriteToDebugLog(
+                        $"[TinkerAdvisor] Active rare: " +
+                        $"{enchantment.Key}, " +
+                        $"Remaining={enchantment.Value:F1}s");
+                }
+            }
+
+            foreach (var rare in
+                TinkeringRareCatalog.GetRelevantRares(type))
+            {
+                bool active =
+                    snapshot.HasEnchantment(
+                        rare.SpellName);
+
+                Util.WriteToDebugLog(
+                    $"[TinkerAdvisor] {rare.ItemName}: " +
+                    $"Active={active}, " +
+                    $"SkillBonus={rare.SkillBonus}");
+            }
 
             return snapshot;
         }

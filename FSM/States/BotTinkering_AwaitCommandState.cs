@@ -4,6 +4,7 @@ using DoThingsBot.Chat;
 using DoThingsBot.Lib;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -16,6 +17,12 @@ namespace DoThingsBot.FSM.States {
         Machine _machine;
 
         private ItemBundle itemBundle;
+        private TinkeringSkillSnapshot advisorSnapshot;
+
+        private List<TinkeringScenario> advisorScenarios =
+            new List<TinkeringScenario>();
+
+        private Dictionary<int, double> brillianceChances;
 
         public BotTinkering_AwaitCommandState(ItemBundle items) {
             itemBundle = items;
@@ -45,7 +52,13 @@ namespace DoThingsBot.FSM.States {
                 itemBundle.GetOwner(),
                 $"Calculated tinkering chances for {Util.GetItemName(target)}:");
 
-            foreach (string line in TinkeringQuoteFormatter.BuildQuote(itemBundle))
+            PrepareAdvisor();
+
+            foreach (string line in
+                TinkeringQuoteFormatter.BuildQuote(
+                    itemBundle,
+                    true,
+                    brillianceChances))
             {
                 ChatManager.Tell(
                     itemBundle.GetOwner(),
@@ -64,7 +77,8 @@ namespace DoThingsBot.FSM.States {
 
             int maximumTink = tinkNumber + itemBundle.PlannedTinkOrder.Count;
 
-            if (safestFinalTink > tinkNumber &&
+            if (advisorScenarios.Count == 0 &&
+                safestFinalTink > tinkNumber &&
                 safestFinalTink < maximumTink)
             {
                 ChatManager.Tell(
@@ -72,11 +86,8 @@ namespace DoThingsBot.FSM.States {
                     $"I can reach tink {safestFinalTink} with at least 99.99% overall success. Reply 'go {safestFinalTink}' if desired.");
             }
 
-            ChatManager.Tell(itemBundle.GetOwner(), 
-                "Reply 'go' for all tinks, 'go #' to stop at a specific tink, or 'cancel' to return your items.");
-
-            ChatManager.Tell(itemBundle.GetOwner(), 
-                "Use 'retry' after additional buffs, 'buffitem' to supply buff items, or 'details' for the full tinkering plan.");
+            ChatManager.Tell(itemBundle.GetOwner(),
+                "Commands: go, go #, retry, buffitem, whatif, details, cancel.");
         }
 
         public void Exit(Machine machine) {
@@ -99,7 +110,9 @@ namespace DoThingsBot.FSM.States {
                         {
                             foreach (string line in
                                 TinkeringQuoteFormatter.BuildQuote(
-                                    itemBundle, false))
+                                    itemBundle,
+                                    false,
+                                    brillianceChances))
                             {
                                 ChatManager.Tell(
                                     itemBundle.GetOwner(),
@@ -112,6 +125,11 @@ namespace DoThingsBot.FSM.States {
                                 TinkeringCalculator.FormatPercentage(
                                     itemBundle.OverallTinkChance));
 
+                            break;
+                        }
+                    case "whatif":
+                        {
+                            SendAlternativeRecommendations();
                             break;
                         }
                     case "go":
@@ -262,6 +280,130 @@ namespace DoThingsBot.FSM.States {
         {
             try
             {
+                if (advisorSnapshot == null ||
+                    advisorScenarios.Count == 0)
+                {
+                    return;
+                }
+
+                var snapshot = advisorSnapshot;
+
+                var active = new List<string>();
+
+                if (snapshot.HasBrilliance)
+                    active.Add("Brilliance");
+
+                foreach (var rare in
+                    TinkeringRareCatalog.GetRelevantRares(
+                        snapshot.SkillType))
+                {
+                    if (snapshot.HasEnchantment(rare.SpellName))
+                    {
+                        double remaining =
+                            snapshot.GetRemainingSeconds(
+                                rare.SpellName);
+
+                        active.Add(
+                            $"{rare.ItemName} ({remaining / 60.0:0.0}m)");
+                    }
+                }
+
+                string activeText = active.Count > 0
+                    ? string.Join(", ", active)
+                    : "No relevant rare/Brilliance buffs";
+
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    $"{snapshot.SkillType} Tinkering: " +
+                    $"{snapshot.EffectiveSkill} | " +
+                    activeText);
+
+                var recommendation =
+                    TinkeringAdvisor.Recommend(
+                        advisorScenarios);
+
+                if (recommendation == null)
+                    return;
+
+                recommendation =TinkeringAdvisor.OptimizeWorkmanship(
+                    itemBundle,
+                    advisorSnapshot,
+                    recommendation);
+
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    "Recommended: " +
+                    recommendation.GetDescription());
+
+                SendReplacementDetails(recommendation);
+
+                if (recommendation.HasRegularImbue)
+                {
+                    ChatManager.Tell(
+                        itemBundle.GetOwner(),
+                        "Projected imbue: " +
+                        TinkeringCalculator.FormatPercentage(
+                            recommendation.ImbueChance) +
+                        " / " +
+                        TinkeringCalculator.FormatPercentage(
+                            recommendation.MaximumImbueChance) +
+                        " max.");
+
+                    ChatManager.Tell(
+                        itemBundle.GetOwner(),
+                        "Remaining tinks: " +
+                        TinkeringCalculator.FormatPercentage(
+                            recommendation.NonImbueChance) +
+                        " if imbue succeeds.");
+
+                    ChatManager.Tell(
+                        itemBundle.GetOwner(),
+                        "Projected: " +
+                        TinkeringCalculator.FormatPercentage(
+                            recommendation.OverallChance) +
+                        $" overall | Skill: {recommendation.ProjectedSkill}.");
+                }
+                else
+                {
+                    ChatManager.Tell(
+                        itemBundle.GetOwner(),
+                        "Projected: " +
+                        TinkeringCalculator.FormatPercentage(
+                            recommendation.OverallChance) +
+                        $" overall | Skill: {recommendation.ProjectedSkill}.");
+                }
+
+                if (!recommendation.HasRegularImbue)
+                {
+                    int currentSafeTink =
+                        TinkeringQuoteFormatter.GetSafestFinalTink(
+                            itemBundle);
+
+                    int projectedSafeTink =
+                        recommendation.SafestFinalTink;
+
+                    ChatManager.Tell(
+                        itemBundle.GetOwner(),
+                        $"99.99%+ completion: " +
+                        $"Current T{currentSafeTink} | " +
+                        $"With improvements T{projectedSafeTink}.");
+                }
+
+                SendConvenienceAlternative(recommendation);
+            }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+            }
+        }
+        private void PrepareAdvisor()
+        {
+            advisorSnapshot = null;
+            advisorScenarios.Clear();
+            brillianceChances = null;
+
+            try
+            {
                 if (itemBundle.OverallTinkChance >=
                     TinkeringAdvisor.TargetChance)
                 {
@@ -273,93 +415,237 @@ namespace DoThingsBot.FSM.States {
                 if (type == TinkerType.Unknown)
                     return;
 
-                var snapshot =
+                advisorSnapshot =
                     TinkeringSkillSnapshot.Capture(type);
 
-                var scenarios =
+                advisorScenarios =
                     TinkeringAdvisor.Evaluate(
                         itemBundle,
-                        snapshot);
+                        advisorSnapshot);
 
-                if (scenarios.Count == 0)
+                if (advisorSnapshot.HasBrilliance)
                     return;
 
-                ChatManager.Tell(
-                    itemBundle.GetOwner(),
-                    $"{type} Tinkering skill: " +
-                    $"{snapshot.EffectiveSkill}.");
-
-                var active = new List<string>();
-
-                if (snapshot.HasBrilliance)
-                    active.Add("Brilliance");
-
-                foreach (var rare in
-                    TinkeringRareCatalog.GetRelevantRares(type))
+                foreach (var scenario in advisorScenarios)
                 {
-                    if (snapshot.HasEnchantment(rare.SpellName))
+                    if (scenario.UseBrilliance &&
+                        !scenario.UsePerfectWorkmanship &&
+                        scenario.Rares.Count == 0)
                     {
-                        active.Add(rare.SpellName);
+                        brillianceChances =
+                            scenario.TinkChances;
+
+                        break;
                     }
                 }
-
-                if (active.Count > 0)
-                {
-                    ChatManager.Tell(
-                        itemBundle.GetOwner(),
-                        "Active bonuses: " +
-                        string.Join(", ", active));
-                }
-
-                var recommendation =
-                    TinkeringAdvisor.Recommend(scenarios);
-
-                if (recommendation == null)
-                    return;
-
-                if (recommendation.OverallChance <=
-                    itemBundle.OverallTinkChance)
-                {
-                    ChatManager.Tell(
-                        itemBundle.GetOwner(),
-                        "No available improvements found.");
-
-                    return;
-                }
-
-                string description =
-                    recommendation.GetDescription();
-
-                ChatManager.Tell(
-                    itemBundle.GetOwner(),
-                    "Recommended: " + description);
-
-                ChatManager.Tell(
-                    itemBundle.GetOwner(),
-                    $"Projected skill: " +
-                    $"{recommendation.ProjectedSkill} | " +
-                    "Projected overall chance: " +
-                    TinkeringCalculator.FormatPercentage(
-                        recommendation.OverallChance));
-
-                if (recommendation.OverallChance <
-                    TinkeringAdvisor.TargetChance)
-                {
-                    ChatManager.Tell(
-                        itemBundle.GetOwner(),
-                        "This is the best projected chance " +
-                        "from the evaluated improvements.");
-                }
-
-                ChatManager.Tell(
-                    itemBundle.GetOwner(),
-                    "These chances are hypothetical. " +
-                    "Additional buffs require a new quote.");
             }
             catch (Exception ex)
             {
+                advisorSnapshot = null;
+                advisorScenarios.Clear();
+                brillianceChances = null;
+
                 Util.LogException(ex);
             }
+        }
+        private void SendAlternativeRecommendations()
+        {
+            if (advisorScenarios.Count == 0)
+            {
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    "No additional scenarios are available.");
+
+                return;
+            }
+
+            ChatManager.Tell(
+                itemBundle.GetOwner(),
+                "Alternative tinkering scenarios:");
+
+            for (int rareCount = 0;
+                 rareCount <= TinkeringAdvisor.MaxAdditionalRares;
+                 rareCount++)
+            {
+                var candidates =
+                    new List<TinkeringScenario>();
+
+                foreach (var scenario in advisorScenarios)
+                {
+                    if (scenario.Rares.Count == rareCount)
+                        candidates.Add(scenario);
+                }
+
+                if (candidates.Count == 0)
+                    continue;
+
+                var best =
+                    TinkeringAdvisor.Recommend(candidates);
+
+                if (best == null)
+                    continue;
+
+                best = TinkeringAdvisor.OptimizeWorkmanship(
+                    itemBundle,
+                    advisorSnapshot,
+                    best);
+
+                SendReplacementDetails(best);
+
+                bool reachesTarget =
+                    best.OverallChance >=
+                        TinkeringAdvisor.TargetChance;
+
+                string suffix = reachesTarget
+                    ? ""
+                    : " (max)";
+
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    $"{rareCount} rare(s): " +
+                    best.GetDescription() + " - " +
+                    TinkeringCalculator.FormatPercentage(
+                        best.OverallChance) +
+                    suffix);
+
+                if (reachesTarget)
+                    break;
+            }
+
+            ChatManager.Tell(
+                itemBundle.GetOwner(),
+                "Projected chances only. Requote required.");
+        }
+        private void SendReplacementDetails(TinkeringScenario scenario)
+        {
+            if (scenario == null ||
+                scenario.ReplacementBags == 0)
+            {
+                return;
+            }
+            if (scenario.ReplacementBags ==
+                itemBundle.PlannedTinkOrder.Count &&
+                scenario.ReplacementWorkmanship.Count ==
+                scenario.ReplacementBags &&
+                scenario.ReplacementWorkmanship.Values.All(
+                    wm => wm >= 10.0))
+            {
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    "Replace all supplied salvage with W10 " +
+                    "of the same materials.");
+
+                return;
+            }
+            string line = "";
+
+            foreach (var replacement in
+                scenario.ReplacementWorkmanship)
+            {
+                string originalName;
+
+                if (!scenario.ReplacementNames.TryGetValue(
+                        replacement.Key,
+                        out originalName))
+                {
+                    continue;
+                }
+
+                string instruction =
+                    $"{originalName} -> " +
+                    $"W{replacement.Value:0.#}+";
+
+                string next = line.Length == 0
+                    ? instruction
+                    : line + "; " + instruction;
+
+                if (next.Length > 100 &&
+                    line.Length > 0)
+                {
+                    ChatManager.Tell(
+                        itemBundle.GetOwner(),
+                        "Replace: " + line);
+
+                    line = instruction;
+                }
+                else
+                {
+                    line = next;
+                }
+            }
+
+            if (line.Length > 0)
+            {
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    "Replace: " + line);
+            }
+        }
+        private void SendConvenienceAlternative(TinkeringScenario recommended)
+        {
+            if (recommended == null ||
+                recommended.OverallChance <
+                    TinkeringAdvisor.TargetChance)
+            {
+                return;
+            }
+
+            var candidates =
+                new List<TinkeringScenario>();
+
+            foreach (var scenario in advisorScenarios)
+            {
+                if (scenario.OverallChance <
+                    TinkeringAdvisor.TargetChance)
+                {
+                    continue;
+                }
+
+                if (scenario.Rares.Count >
+                    recommended.Rares.Count)
+                {
+                    continue;
+                }
+
+                // Find an alternative that trades Brilliance
+                // for fewer replacement bags, or vice versa.
+                bool alternative =
+                    (scenario.UseBrilliance &&
+                     !recommended.UseBrilliance &&
+                     scenario.ReplacementBags <
+                        recommended.ReplacementBags)
+                    ||
+                    (!scenario.UseBrilliance &&
+                     recommended.UseBrilliance &&
+                     scenario.ReplacementBags >
+                        recommended.ReplacementBags);
+
+                if (alternative)
+                    candidates.Add(scenario);
+            }
+
+            if (candidates.Count == 0)
+                return;
+
+            var best =
+                TinkeringAdvisor.Recommend(candidates);
+
+            best = TinkeringAdvisor.OptimizeWorkmanship(
+                itemBundle,
+                advisorSnapshot,
+                best);
+
+            if (best == null)
+                return;
+
+            ChatManager.Tell(
+                itemBundle.GetOwner(),
+                "Alternative: " +
+                best.GetDescription() + " - " +
+                TinkeringCalculator.FormatPercentage(
+                    best.OverallChance));
+
+            SendReplacementDetails(best);
         }
     }
 }

@@ -1,17 +1,22 @@
-﻿using System.Collections.Generic;
+﻿
+using System.Collections.Generic;
 
 namespace DoThingsBot.Lib
 {
     public sealed class TinkeringRare
     {
+        public string ItemName { get; private set; }
+
         public string SpellName { get; private set; }
 
         public int SkillBonus { get; private set; }
 
         public TinkeringRare(
+            string itemName,
             string spellName,
             int skillBonus)
         {
+            ItemName = itemName;
             SpellName = spellName;
             SkillBonus = skillBonus;
         }
@@ -29,49 +34,71 @@ namespace DoThingsBot.Lib
                 case TinkerType.Armor:
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Armor Expertise", 250));
+                        "Smithy's Crystal",
+                        "Prodigal Armor Expertise",
+                        250));
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Focus", 125));
+                        "Magus's Pearl",
+                        "Prodigal Focus",
+                        125));
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Endurance", 125));
+                        "Ursuin's Pearl",
+                        "Prodigal Endurance",
+                        125));
 
                     break;
 
                 case TinkerType.Weapon:
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Weapon Expertise", 250));
+                        "Artist's Crystal",
+                        "Prodigal Weapon Expertise",
+                        250));
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Focus", 125));
+                        "Magus's Pearl",
+                        "Prodigal Focus",
+                        125));
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Strength", 125));
+                        "Lugian's Pearl",
+                        "Prodigal Strength",
+                        125));
 
                     break;
 
                 case TinkerType.Item:
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Item Expertise", 250));
+                        "Tinker's Crystal",
+                        "Prodigal Item Expertise",
+                        250));
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Focus", 125));
+                        "Magus's Pearl",
+                        "Prodigal Focus",
+                        125));
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Coordination", 125));
+                        "Wayfarer's Pearl",
+                        "Prodigal Coordination",
+                        125));
 
                     break;
 
                 case TinkerType.MagicItem:
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Magic Item Expertise", 250));
+                        "Imbuer's Crystal",
+                        "Prodigal Magic Item Expertise",
+                        250));
 
                     rares.Add(new TinkeringRare(
-                        "Prodigal Focus", 250));
+                        "Magus's Pearl",
+                        "Prodigal Focus",
+                        250));
 
                     break;
             }

@@ -118,6 +118,45 @@ namespace DoThingsBot.FSM.States {
                         return;
                     }
 
+                    var currentSalvage = CoreManager.Current.WorldFilter[useItem];
+
+                    if (currentSalvage != null &&
+                        currentSalvage.HasIdData)
+                    {
+                        var requiredType =
+                            Salvage.GetFromWorldObject(
+                                currentSalvage).tinkerType;
+
+                        if (requiredType != TinkerType.Unknown)
+                        {
+                            string equipmentReason;
+
+                            if (!TinkeringEquipment.Verify(
+                                    requiredType,
+                                    out equipmentReason))
+                            {
+                                itemBundle.TinkPlanApproved = false;
+
+                                Util.WriteToDebugLog(
+                                    "[TinkerEquip] Verification failed: " +
+                                    equipmentReason);
+
+                                ChatManager.Tell(
+                                    itemBundle.GetOwner(),
+                                    "My tinkering equipment is incomplete. " +
+                                    "I cannot safely continue.");
+
+                                didFail = true;
+
+                                _machine.ChangeState(
+                                    new BotTinkering_CancelledState(
+                                        itemBundle));
+
+                                return;
+                            }
+                        }
+                    }
+
                     if (!itemBundle.TinkPlanApproved)
                     {
                         int craftsmanRanks =

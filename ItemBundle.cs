@@ -108,6 +108,7 @@ namespace DoThingsBot {
 
         public int RareReloggedForItemId;
 
+
         public ItemBundle() {
         }
 

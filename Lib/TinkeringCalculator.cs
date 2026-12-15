@@ -299,6 +299,9 @@ namespace DoThingsBot.Lib
             if (chance > 99.99)
                 return ">99.99%";
 
+            if (chance > 0.0 && chance < 0.01)
+                return "<0.01%";
+
             return chance.ToString("F2") + "%";
         }
     }

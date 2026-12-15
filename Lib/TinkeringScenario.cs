@@ -18,15 +18,39 @@ namespace DoThingsBot.Lib
 
         public List<TinkeringRare> Rares { get; private set; }
 
-        public Dictionary<int, double> TinkChances
-        { get; private set; }
+        public Dictionary<int, double> TinkChances { get; private set; }
+        public List<string> ReplacementSalvages { get; private set; }
+        public Dictionary<int, double> ReplacementWorkmanship { get; private set; }
 
+        public Dictionary<int, string> ReplacementNames { get; private set; }
+        public double ImbueChance { get; set; } = 100.0;
+
+        public double MaximumImbueChance { get; set; } = 100.0;
+
+        public double NonImbueChance { get; set; } = 100.0;
+
+        public bool HasRegularImbue { get; set; }
+
+        public bool MeetsTarget
+        {
+            get
+            {
+                if (!HasRegularImbue)
+                    return OverallChance >= 99.99;
+
+                return NonImbueChance >= 99.99 &&
+                       ImbueChance >= MaximumImbueChance - 0.005;
+            }
+        }
         public TinkeringScenario()
         {
             Rares = new List<TinkeringRare>();
 
-            TinkChances =
-                new Dictionary<int, double>();
+            TinkChances = new Dictionary<int, double>();
+
+            ReplacementSalvages = new List<string>();
+            ReplacementWorkmanship = new Dictionary<int, double>();
+            ReplacementNames = new Dictionary<int, string>();
         }
 
         public string GetDescription()
@@ -37,12 +61,39 @@ namespace DoThingsBot.Lib
                 parts.Add("Brilliance");
 
             foreach (var rare in Rares)
-                parts.Add(rare.SpellName);
+                parts.Add(rare.ItemName);
 
             if (ReplacementBags > 0)
             {
+                string bagText =
+                    ReplacementBags == 1 ? "bag" : "bags";
+
+                string workmanshipText = "W10";
+
+                if (ReplacementWorkmanship.Count > 0)
+                {
+                    double min = 10.0;
+                    double max = 0.0;
+
+                    foreach (double wm in
+                        ReplacementWorkmanship.Values)
+                    {
+                        if (wm < min)
+                            min = wm;
+
+                        if (wm > max)
+                            max = wm;
+                    }
+
+                    workmanshipText =
+                        System.Math.Abs(max - min) < 0.001
+                            ? $"W{min:0.#}"
+                            : $"W{min:0.#}-W{max:0.#}";
+                }
+
                 parts.Add(
-                    $"W10 salvage ({ReplacementBags} bags)");
+                    $"{workmanshipText} salvage " +
+                    $"({ReplacementBags} {bagText})");
             }
 
             return parts.Count > 0
