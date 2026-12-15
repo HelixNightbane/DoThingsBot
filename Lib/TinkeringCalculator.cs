@@ -137,7 +137,8 @@ namespace DoThingsBot.Lib
             int craftsmanRanks,
             bool isImbue,
             bool hasCharmedSmith,
-            bool isFoolproof)
+            bool isFoolproof,
+            bool logCalculation = true)
         {
             if (previousTinks < 0 || previousTinks >= 10)
                 throw new ArgumentOutOfRangeException(
@@ -154,19 +155,20 @@ namespace DoThingsBot.Lib
 
             int skill = effectiveSkill + craftsmanRanks;
 
-            // DEBUG: Log all calculation inputs.
-            Util.WriteToDebugLog(
-                $"[TinkerCalc] Material={material}, " +
-                $"ItemWK={itemWorkmanship:F6}, " +
-                $"SalvageWK={salvageWorkmanship:F6}, " +
-                $"PreviousTinks={previousTinks}, " +
-                $"EffectiveSkill={effectiveSkill}, " +
-                $"Craftsman={craftsmanRanks}, " +
-                $"TotalSkill={skill}, " +
-                $"Difficulty={difficulty}, " +
-                $"Imbue={isImbue}, " +
-                $"CharmedSmith={hasCharmedSmith}");
-
+            if (logCalculation)
+            {
+                Util.WriteToDebugLog(
+                    $"[TinkerCalc] Material={material}, " +
+                    $"ItemWK={itemWorkmanship:F6}, " +
+                    $"SalvageWK={salvageWorkmanship:F6}, " +
+                    $"PreviousTinks={previousTinks}, " +
+                    $"EffectiveSkill={effectiveSkill}, " +
+                    $"Craftsman={craftsmanRanks}, " +
+                    $"TotalSkill={skill}, " +
+                    $"Difficulty={difficulty}, " +
+                    $"Imbue={isImbue}, " +
+                    $"CharmedSmith={hasCharmedSmith}");
+            }
             double chance = 1.0 -
                 (1.0 / (1.0 + Math.Exp(
                     0.03f * (skill - difficulty))));
@@ -179,10 +181,12 @@ namespace DoThingsBot.Lib
                     chance += 0.05;
             }
 
-            // DEBUG: Log the unrounded result.
-            Util.WriteToDebugLog(
-                $"[TinkerCalc] Tink {previousTinks + 1}: " +
-                $"Calculated chance={chance * 100:F10}%");
+            if (logCalculation)
+            {
+                Util.WriteToDebugLog(
+                    $"[TinkerCalc] Tink {previousTinks + 1}: " +
+                    $"Calculated chance={chance * 100:F10}%");
+            }
 
             return Math.Max(
                 0.0, Math.Min(100.0, chance * 100.0));
@@ -289,8 +293,10 @@ namespace DoThingsBot.Lib
         }
         public static string FormatPercentage(double chance)
         {
-            // Never display a rounded 100% for a risky tink.
-            if (chance < 100.0 && chance >= 99.995)
+            if (chance >= 100.0)
+                return "100%";
+
+            if (chance > 99.99)
                 return ">99.99%";
 
             return chance.ToString("F2") + "%";

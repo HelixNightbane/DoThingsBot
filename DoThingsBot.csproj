@@ -164,7 +164,12 @@
     <Compile Include="Lib\Recipes\Recipe.cs" />
     <Compile Include="Lib\Recipes\Recipes.cs" />
     <Compile Include="Lib\Recipes\RecipeStep.cs" />
+    <Compile Include="Lib\TinkeringAdvisor.cs" />
     <Compile Include="Lib\TinkeringCalculator.cs" />
+    <Compile Include="Lib\TinkeringQuoteFormatter.cs" />
+    <Compile Include="Lib\TinkeringRareCatalog.cs" />
+    <Compile Include="Lib\TinkeringScenario.cs" />
+    <Compile Include="Lib\TinkeringSkillSnapshot.cs" />
     <Compile Include="Lib\UpdateChecker.cs" />
     <Compile Include="Lib\User32.cs" />
     <Compile Include="MagTools\Shared\Settings\Setting.cs" />

@@ -177,6 +177,13 @@ namespace DoThingsBot.FSM.States {
                         {
                             itemBundle.TinkPlanApproved = true;
 
+                            foreach (string line in TinkeringQuoteFormatter.BuildQuote(itemBundle))
+                            {
+                                ChatManager.Tell(
+                                    itemBundle.GetOwner(),
+                                    line);
+                            }
+
                             ChatManager.Tell(
                                 itemBundle.GetOwner(),
                                 "The overall chance of success is " +
