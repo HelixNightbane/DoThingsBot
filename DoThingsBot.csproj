@@ -96,6 +96,7 @@
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
     <Reference Include="VirindiViewService">
@@ -111,6 +112,11 @@
     <Compile Include="Config.cs" />
     <Compile Include="DoThingsBot.cs" />
     <Compile Include="DecalProxy.cs" />
+    <Compile Include="DoThingsBot.Filter\FilterHeartbeat.cs" />
+    <Compile Include="DoThingsBot.Filter\RelogRequest.cs" />
+    <Compile Include="DoThingsBot.Filter\RelogRequestStore.cs" />
+    <Compile Include="Lib\LoginCommands.cs" />
+    <Compile Include="Lib\LoginManager.cs" />
     <Compile Include="FSM\Machine.cs" />
     <Compile Include="FSM\States\BotBuffingState.cs" />
     <Compile Include="FSM\States\BotBuffing_EnsureBuffedState.cs" />
@@ -129,6 +135,7 @@
     <Compile Include="FSM\States\BotInfinites_RationsState.cs" />
     <Compile Include="FSM\States\BotStickyState.cs" />
     <Compile Include="FSM\States\BotStock_AwaitCommandState.cs" />
+    <Compile Include="FSM\States\BotTrading_AwaitingBuffItemsState.cs" />
     <Compile Include="FSM\States\BotTrading_ReturnItemsState.cs" />
     <Compile Include="FSM\States\BotIdleState.cs" />
     <Compile Include="FSM\States\BotStartState.cs" />
@@ -155,6 +162,7 @@
     <Compile Include="Lib\Recipes\Recipe.cs" />
     <Compile Include="Lib\Recipes\Recipes.cs" />
     <Compile Include="Lib\Recipes\RecipeStep.cs" />
+    <Compile Include="Lib\TinkeringCalculator.cs" />
     <Compile Include="Lib\UpdateChecker.cs" />
     <Compile Include="Lib\User32.cs" />
     <Compile Include="MagTools\Shared\Settings\Setting.cs" />

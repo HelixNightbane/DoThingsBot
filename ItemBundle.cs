@@ -89,6 +89,18 @@ namespace DoThingsBot {
 
         private string portalCommand = "";
 
+        public bool TinkPlanApproved = false;
+
+        public Dictionary<int, double> PlannedTinkChances =
+            new Dictionary<int, double>();
+
+        public List<int> PlannedTinkOrder =
+            new List<int>();
+
+        public double OverallTinkChance = 0;
+        public int? RequestedFinalTink = null;
+
+        public bool CollectingAdditionalBuffItems = false;
         public ItemBundle() {
         }
 
@@ -844,36 +856,36 @@ namespace DoThingsBot {
 
         public void SetItemTargets() {
             try {
-                List<WorldObject> salvages = GetWeaponTinkeringSalvages();
+                List<WorldObject> salvages = GetOrderedTinkeringSalvages();
 
                 // imbue first, then lowest wk, then FP
-                salvages.Sort(
-                    delegate (WorldObject p1, WorldObject p2) {
-                        if (Salvage.IsImbueSalvage(p1) && Salvage.IsImbueSalvage(p2)) {
-                            return 0;
-                        }
-                        else if (Salvage.IsImbueSalvage(p1)) {
-                            return -1;
-                        }
-                        else if (Salvage.IsImbueSalvage(p2)) {
-                            return 1;
-                        }
-                        else if (Salvage.IsImbueSalvageFP(p1) && Salvage.IsImbueSalvageFP(p2))
-                        {
-                            return 11;
-                        }
-                        else if (Salvage.IsImbueSalvageFP(p1)) {
-                            return 12;
-                        }
-                        else if (Salvage.IsImbueSalvageFP(p2))
-                        {
-                            return 13;
-                        }
-                        else {
-                            return p1.Values(DoubleValueKey.SalvageWorkmanship).CompareTo(p2.Values(DoubleValueKey.SalvageWorkmanship));
-                        }
-                    }
-                );
+                //salvages.Sort(
+                //    delegate (WorldObject p1, WorldObject p2) {
+                //        if (Salvage.IsImbueSalvage(p1) && Salvage.IsImbueSalvage(p2)) {
+                //            return 0;
+                //        }
+                //        else if (Salvage.IsImbueSalvage(p1)) {
+                //            return -1;
+                //        }
+                //        else if (Salvage.IsImbueSalvage(p2)) {
+                //            return 1;
+                //        }
+                //        else if (Salvage.IsImbueSalvageFP(p1) && Salvage.IsImbueSalvageFP(p2))
+                //        {
+                //            return 11;
+                //        }
+                //        else if (Salvage.IsImbueSalvageFP(p1)) {
+                //            return 12;
+                //        }
+                //        else if (Salvage.IsImbueSalvageFP(p2))
+                //        {
+                //            return 13;
+                //        }
+                //        else {
+                //            return p1.Values(DoubleValueKey.SalvageWorkmanship).CompareTo(p2.Values(DoubleValueKey.SalvageWorkmanship));
+                //        }
+                //    }
+                //);
                 string itemNames = "";
 
                 foreach (WorldObject wo in salvages) {
@@ -1222,6 +1234,37 @@ namespace DoThingsBot {
             var buffItems = GetBuffItems();
 
             return buffItems.Count == playerData.itemIds.Count;
+        }
+        public List<WorldObject> GetOrderedTinkeringSalvages()
+        {
+            var salvages = GetWeaponTinkeringSalvages();
+
+            salvages.Sort((p1, p2) =>
+            {
+                // Normal imbues first, foolproof last.
+                int priority1 = Salvage.IsImbueSalvage(p1) ? 0 :
+                                Salvage.IsSalvageFP(p1) ? 2 : 1;
+
+                int priority2 = Salvage.IsImbueSalvage(p2) ? 0 :
+                                Salvage.IsSalvageFP(p2) ? 2 : 1;
+
+                int comparison = priority1.CompareTo(priority2);
+
+                if (comparison != 0)
+                    return comparison;
+
+                comparison = p1.Values(
+                    DoubleValueKey.SalvageWorkmanship).CompareTo(
+                        p2.Values(DoubleValueKey.SalvageWorkmanship));
+
+                if (comparison != 0)
+                    return comparison;
+
+                // Ensure consistent ordering for identical workmanship.
+                return p1.Id.CompareTo(p2.Id);
+            });
+
+            return salvages;
         }
     }
 }

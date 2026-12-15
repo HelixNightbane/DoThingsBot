@@ -401,7 +401,7 @@ namespace DoThingsBot {
                 case 61: return new SalvageData(TinkerType.Weapon, "Iron");
                 case 62: return new SalvageData(TinkerType.Unknown, "Pyreal");
                 case 63: return new SalvageData(TinkerType.Unknown, "Silver");
-                case 64: return new SalvageData(TinkerType.Unknown, "Steel");
+                case 64: return new SalvageData(TinkerType.Armor, "Steel");
                 case 65: return new SalvageData(TinkerType.Unknown, "Stone");
                 case 66: return new SalvageData(TinkerType.Unknown, "Alabaster");
                 case 67: return new SalvageData(TinkerType.Weapon, "Granite");
