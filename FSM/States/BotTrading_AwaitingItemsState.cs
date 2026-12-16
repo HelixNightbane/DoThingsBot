@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-
+using DoThingsBot.Lib;
 using Decal.Adapter;
 using Decal.Adapter.Wrappers;
 using DoThingsBot.Chat;
@@ -16,6 +16,7 @@ namespace DoThingsBot.FSM.States {
 
         private List<WorldObject> tradeItems = new List<WorldObject>();
         private List<int> tradeItemsAwaitingIdentity = new List<int>();
+        private HashSet<int> analyzedWeapons = new HashSet<int>();
 
         public BotTrading_AwaitingItemsState(ItemBundle items) {
             itemBundle = items;
@@ -38,8 +39,7 @@ namespace DoThingsBot.FSM.States {
                     //Globals.Core.CharacterFilter.Augmentations.Contains((int)Augmentations.CharmedSmith) ? 38 : 33;
 
                 ChatManager.Tell(itemBundle.GetOwner(), "I can now apply Foolproof Salvage to your items! I will apply this last.");
-                ChatManager.Tell(itemBundle.GetOwner(), "My chance of success is now correct for imbuing. My maximum chance of success is " + maxSuccess + " percent.");
-                ChatManager.Tell(itemBundle.GetOwner(), "If my chance of success for an imbue is " + maxSuccess + " percent, I will automatically attempt to tinker the item.");
+                ChatManager.Tell(itemBundle.GetOwner(), "I now support rare usage! Give me multiple rares to layer.");
             }
 
            CoreManager.Current.WorldFilter.AddTradeItem += new EventHandler<AddTradeItemEventArgs>(WorldFilter_AddTradeItem);
@@ -66,6 +66,8 @@ namespace DoThingsBot.FSM.States {
 
                 if (worldObject != null && worldObject.HasIdData) {
                     tradeItems.Add(worldObject);
+
+                    SendWeaponRecommendation(worldObject);
                 }
                 else {
                     if (!tradeItemsAwaitingIdentity.Contains(e.ItemId)) {
@@ -122,7 +124,8 @@ namespace DoThingsBot.FSM.States {
 
                    if (itemBundle.AddWorldObject(worldObject)) {
                         Util.WriteToDebugLog(itemBundle.GetOwner() + " showed me: " + "(" + worldObject.Id + ")" + Util.GetFullLootName(worldObject));
-                        //RespondWithItemRemark(worldObject);
+
+                        SendWeaponRecommendation(worldObject);
 
                         if (itemBundle.GetCraftMode() == CraftMode.InfiniteLeather || itemBundle.craftMode == CraftMode.InfiniteDye)
                             return;
@@ -227,5 +230,107 @@ namespace DoThingsBot.FSM.States {
         public ItemBundle GetItemBundle() {
             return null;
         }
+
+        private void SendWeaponRecommendation(WorldObject wo)
+        {
+            try
+            {
+                if (itemBundle.GetCraftMode() !=
+                    CraftMode.WeaponTinkering)
+                {
+                    return;
+                }
+
+                if (wo == null ||
+                    !wo.HasIdData ||
+                    wo.ObjectClass != ObjectClass.MeleeWeapon ||
+                    analyzedWeapons.Contains(wo.Id))
+                {
+                    return;
+                }
+
+                var analysis = IronGraniteAdvisor.Analyze(wo);
+
+                if (analysis == null)
+                    return;
+
+                analyzedWeapons.Add(wo.Id);
+
+                var owner = itemBundle.GetOwner();
+
+                if (analysis.AvailableTinks == 0)
+                {
+                    if (analysis.ReserveImbue)
+                    {
+                        ChatManager.Tell(
+                            owner,
+                            "Only the reserved imbue slot remains.");
+                    }
+                    else
+                    {
+                        ChatManager.Tell(
+                            owner,
+                            "This weapon has no remaining tink slots.");
+                    }
+
+                    return;
+                }
+
+                var current = analysis.Current;
+                var optimal = analysis.Optimal;
+
+                var currentBuffed = analysis.CurrentBuffed;
+                var optimalBuffed = analysis.OptimalBuffed;
+
+                ChatManager.Tell(
+                    owner,
+                    $"Weapon: {analysis.WeaponName} | " +
+                    $"Damage: {current.MinimumDamage:F1}-" +
+                    $"{current.MaximumDamage:F0} | " +
+                    $"Variance: {current.Variance:P1}.");
+
+                ChatManager.Tell(owner,
+                    $"Assuming Blood Drinker VIII " +
+                    $"(+{analysis.BloodDrinkerBonus}) | " +
+                    IronGraniteAdvisor.GetBloodThirstName(
+                        analysis.BloodThirstBonus) +
+                    $" (+{analysis.BloodThirstBonus}).");
+
+                string reserved =
+                    analysis.ReserveImbue
+                        ? " + 1 imbue slot"
+                        : "";
+
+                ChatManager.Tell(
+                    owner,
+                    $"Available: {analysis.AvailableTinks} " +
+                    $"damage tinks{reserved}.");
+
+                ChatManager.Tell(
+                    owner,
+                    $"Recommended: {optimal.Iron} Iron, " +
+                    $"{optimal.Granite} Granite.");
+
+                ChatManager.Tell(
+                    owner,
+                    $"Projected raw damage: " +
+                    $"{optimal.MinimumDamage:F1}-" +
+                    $"{optimal.MaximumDamage:F0}.");
+
+                ChatManager.Tell(
+                    owner,
+                    $"Buffed damage: " +
+                    $"{currentBuffed.MinimumDamage:F1}-" +
+                    $"{currentBuffed.MaximumDamage:F0} -> " +
+                    $"{optimalBuffed.MinimumDamage:F1}-" +
+                    $"{optimalBuffed.MaximumDamage:F0} | " +
+                    $"Avg +{optimalBuffed.ImprovementPercent:F2}%.");
+            }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+            }
+        }
+
     }
 }

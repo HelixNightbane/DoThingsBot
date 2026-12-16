@@ -116,6 +116,8 @@
     <Compile Include="DoThingsBot.Filter\RelogRequest.cs" />
     <Compile Include="DoThingsBot.Filter\RelogRequestStore.cs" />
     <Compile Include="FSM\States\BotRelogJobState.cs" />
+    <Compile Include="Lib\IronGraniteAdvisor.cs" />
+    <Compile Include="Lib\IronGraniteCalculator.cs" />
     <Compile Include="Lib\JobSuspensionManager.cs" />
     <Compile Include="Lib\LoginCommands.cs" />
     <Compile Include="Lib\LoginManager.cs" />
