@@ -49,6 +49,13 @@ namespace DoThingsBot.FSM.States {
                 {
                     machine.ChangeState(new BotStockState(itemBundle));
                 }
+                else if (itemBundle.GetCraftMode() == CraftMode.Trinket)
+                {
+                    itemBundle.SetEquipMode(EquipMode.TinkerItem);
+
+                    machine.ChangeState(
+                        new BotTradingState(itemBundle));
+                }
                 else if (itemBundle.GetCraftMode() == CraftMode.WeaponTinkering && Spells.DoesAnySpellNeedRefresh(Config.Bot.GetWantedTinkerEnchantments())) {
                     if (!itemBundle.WasPaused) ChatManager.Tell(itemBundle.GetOwner(), "One moment please, I need to buff.");
 

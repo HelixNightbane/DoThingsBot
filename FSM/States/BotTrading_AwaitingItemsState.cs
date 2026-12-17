@@ -27,6 +27,19 @@ namespace DoThingsBot.FSM.States {
 
             ChatManager.Tell(itemBundle.GetOwner(), "Add your items to the trade window, and hit Accept Trade.");
 
+            if (itemBundle.GetCraftMode() == CraftMode.Trinket)
+            {
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    "Add your trinket, armatures and " +
+                    "salvage in any order.");
+
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    "I will help you select the effects " +
+                    "for each armature.");
+            }
+
             if (itemBundle.GetCraftMode() == CraftMode.WeaponTinkering)
             {
 
@@ -65,6 +78,35 @@ namespace DoThingsBot.FSM.States {
                 WorldObject worldObject = CoreManager.Current.WorldFilter[e.ItemId];
 
                 if (worldObject != null && worldObject.HasIdData) {
+                    if (itemBundle.GetCraftMode() ==
+    CraftMode.Trinket)
+                    {
+                        if (itemBundle.GetItems().Contains(
+                                worldObject.Id))
+                        {
+                            return;
+                        }
+
+                        if (!itemBundle.AddWorldObject(worldObject))
+                        {
+                            ChatManager.Tell(
+                                itemBundle.GetOwner(),
+                                itemBundle.GetInvalidReason() ??
+                                    "Invalid trinket crafting item.");
+
+                            CoreManager.Current.Actions.TradeEnd();
+
+                            _machine.ChangeState(
+                                new BotTrading_TradeCancelledState(
+                                    itemBundle));
+
+                            return;
+                        }
+
+                        SendTrinketItemRemark(worldObject);
+
+                        return;
+                    }
                     tradeItems.Add(worldObject);
 
                     SendWeaponRecommendation(worldObject);
@@ -102,17 +144,38 @@ namespace DoThingsBot.FSM.States {
 
         private bool selfResetTrade = false;
 
-        void WorldFilter_ResetTrade(object sender, ResetTradeEventArgs e) {
-            try {
-                if (tradeAccepted) return;
+        void WorldFilter_ResetTrade(object sender,ResetTradeEventArgs e)
+        {
+            try
+            {
+                if (itemBundle.GetCraftMode() ==
+                    CraftMode.Trinket)
+                {
+                    Util.WriteToDebugLog(
+                        $"[Trinket] ResetTrade received. " +
+                        $"Trader={e.TraderId}, " +
+                        $"Accepted={tradeAccepted}, " +
+                        $"SelfReset={selfResetTrade}");
 
-                if (selfResetTrade == false) {
+                    tradeAccepted = false;
+
+                    return;
+                }
+
+                if (tradeAccepted)
+                    return;
+
+                if (!selfResetTrade)
+                {
                     Util.WriteToChat("I am ending the trade.");
+
                     CoreManager.Current.Actions.TradeEnd();
                 }
-                
             }
-            catch (Exception ex) { Util.LogException(ex); }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+            }
         }
 
         void WorldFilter_ChangeObject(object sender, ChangeObjectEventArgs e) {
@@ -122,10 +185,21 @@ namespace DoThingsBot.FSM.States {
 
                     tradeItemsAwaitingIdentity.Remove(e.Changed.Id);
 
-                   if (itemBundle.AddWorldObject(worldObject)) {
+                    if (itemBundle.GetCraftMode() == CraftMode.Trinket && itemBundle.GetItems().Contains(e.Changed.Id))
+                    {
+                        Util.WriteToDebugLog(
+                            $"[Trinket] Ignoring duplicate ID event: " +
+                            $"0x{e.Changed.Id:X8}");
+
+                        return;
+                    }
+
+                    if (itemBundle.AddWorldObject(worldObject)) {
                         Util.WriteToDebugLog(itemBundle.GetOwner() + " showed me: " + "(" + worldObject.Id + ")" + Util.GetFullLootName(worldObject));
 
                         SendWeaponRecommendation(worldObject);
+
+                        SendTrinketItemRemark(worldObject);
 
                         if (itemBundle.GetCraftMode() == CraftMode.InfiniteLeather || itemBundle.craftMode == CraftMode.InfiniteDye)
                             return;
@@ -140,6 +214,19 @@ namespace DoThingsBot.FSM.States {
                         }
                         else {
                             ChatManager.Tell(itemBundle.GetOwner(), "Something went wrong!  Please start over.");
+                        }
+
+                        if (itemBundle.GetCraftMode() == CraftMode.Trinket)
+                        {
+                            Util.WriteToDebugLog(
+                                "[Trinket] Item validation failed: " +
+                                itemBundle.GetInvalidReason());
+
+                            _machine.ChangeState(
+                                new BotTrading_TradeCancelledState(
+                                    itemBundle));
+
+                            return;
                         }
 
                         selfResetTrade = true;
@@ -209,7 +296,21 @@ namespace DoThingsBot.FSM.States {
             else {
                 if (tradeAccepted) {
                     if (itemBundle.CheckIsValidFinal()) {
+
                         tradeAccepted = true;
+
+                        if (itemBundle.GetCraftMode() == CraftMode.Trinket)
+                        {
+                            Util.WriteToDebugLog(
+                                "[Trinket] Entering material selection.");
+
+                            _machine.ChangeState(
+                                new BotTrinket_SelectMaterialsState(
+                                    itemBundle));
+
+                            return;
+                        }
+
                         CoreManager.Current.Actions.TradeAccept();
 
                         Util.WriteToChat("ItemBundle is valid: " + itemBundle.GetItemNames());
@@ -329,6 +430,46 @@ namespace DoThingsBot.FSM.States {
             catch (Exception ex)
             {
                 Util.LogException(ex);
+            }
+        }
+        private void SendTrinketItemRemark(WorldObject wo)
+        {
+            if (itemBundle.GetCraftMode() !=
+                CraftMode.Trinket)
+            {
+                return;
+            }
+
+            var owner = itemBundle.GetOwner();
+
+            if (TrinketTradeValidator.IsTrinket(wo))
+            {
+                ChatManager.Tell(
+                    owner,
+                    $"Trinket: {wo.Name}.");
+
+                return;
+            }
+
+            if (ArmatureHelper.IsEmptyArmature(wo))
+            {
+                ChatManager.Tell(itemBundle.GetOwner(),
+                    $"{ArmatureHelper.GetTier(wo)} armature " +
+                    $"x{ArmatureHelper.GetQuantity(wo)} recognized.");
+
+                return;
+            }
+
+            if (ArmatureHelper.IsGearcraftSalvage(wo))
+            {
+                var material = (Material)wo.Values(
+                    LongValueKey.Material);
+
+                ChatManager.Tell(
+                    owner,
+                    $"{Salvage.GetName(wo)}: " +
+                    ArmatureHelper.GetEffectName(material) +
+                    ".");
             }
         }
 

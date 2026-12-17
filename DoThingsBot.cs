@@ -245,6 +245,38 @@ namespace DoThingsBot {
                 return;
             }
 
+            if (_machine.IsInState("BotTradingState"))
+            {
+                int selectionNumber;
+
+                if (e.Command == "select" ||
+                    e.Command == "skip" ||
+                    e.Command == "restart" ||
+                    e.Command == "continue" ||
+                    int.TryParse(e.Command, out selectionNumber))
+                {
+                    return;
+                }
+            }
+            if (_machine.IsInState("BotTrinket_AwaitCommandState"))
+            {
+                switch (e.Command)
+                {
+                    case "retry":
+                    case "details":
+                    case "whatif":
+                    case "go":
+                    case "cancel":
+                        return;
+                }
+            }
+
+            if (_machine.IsInState("BotTrinket_ExecuteState"))
+            {
+                if (e.Command == "cancel")
+                    return;
+            }
+
             switch (e.Command) {
                 case "help":
                     Globals.Stats.AddPlayerCommandIssued(e.PlayerName, e.Command);
@@ -402,6 +434,42 @@ namespace DoThingsBot {
                     else {
                         AddToQueue(e.PlayerName, "secondary");
                     }
+                    break;
+
+                case "trinket":
+                    if (!Config.Tinkering.Enabled.Value)
+                    {
+                        ChatManager.Tell(
+                            e.PlayerName,
+                            "My trinket crafting functionality " +
+                            "is currently disabled.");
+
+                        return;
+                    }
+
+                    if (_machine.IsOrWillBeInState("BotIdleState") ||
+                        skipQueue)
+                    {
+                        var itemBundle =
+                            new ItemBundle(e.PlayerName);
+
+                        itemBundle.SetCraftMode(
+                            CraftMode.Trinket);
+
+                        currentItemBundle = itemBundle;
+
+                        Globals.Stats.AddPlayerCommandIssued(
+                            e.PlayerName,
+                            e.Command);
+
+                        _machine.ChangeState(
+                            new BotStartState(itemBundle));
+                    }
+                    else
+                    {
+                        AddToQueue(e.PlayerName, "trinket");
+                    }
+
                     break;
 
                 case "tinker":

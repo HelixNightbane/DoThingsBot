@@ -135,7 +135,17 @@ namespace DoThingsBot.FSM.States {
                 _machine.ChangeState(new BotCheckSkillsState(GetItemBundle()));
                 return;
             }
+            if (itemBundle.GetCraftMode() ==
+        CraftMode.Trinket &&
+    itemBundle.GetEquipMode() ==
+        EquipMode.TinkerItem)
+            {
+                _machine.ChangeState(
+                    new BotTrinket_AwaitCommandState(
+                        itemBundle));
 
+                return;
+            }
             switch (itemBundle.GetEquipMode()) {
                 case EquipMode.Idle:
                     _machine.ChangeState(new BotIdleState());
@@ -159,7 +169,21 @@ namespace DoThingsBot.FSM.States {
                     _machine.ChangeState(new BotTinkeringState(GetItemBundle()));
                     return;
                 case EquipMode.TinkerItem:
-                    _machine.ChangeState(new BotTinkeringState(GetItemBundle()));
+
+                    if (itemBundle.GetCraftMode() ==
+                        CraftMode.Trinket)
+                    {
+                        _machine.ChangeState(
+                            new BotTrinket_AwaitCommandState(
+                                itemBundle));
+                    }
+                    else
+                    {
+                        _machine.ChangeState(
+                            new BotTinkeringState(
+                                GetItemBundle()));
+                    }
+
                     return;
                 case EquipMode.Craft:
                     _machine.ChangeState(new BotCraftingState(GetItemBundle()));
