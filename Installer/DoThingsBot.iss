@@ -5,6 +5,8 @@
 
 #define PluginGuid "{96A085A9-7A75-4D36-9437-07DB39EF0BA0}"
 #define PluginKey "Software\Decal\Plugins\{" + PluginGuid
+#define FilterGuid "{87B8F70B-6DA3-43F0-A68B-BBA326075802}"
+#define FilterKey "Software\Decal\NetworkFilters\{" + FilterGuid
 
 [Setup]
 AppId={{96A085A9-7A75-4D36-9437-07DB39EF0BA0}
@@ -29,6 +31,7 @@ UsePreviousAppDir=no
 ; Program files - always update
 Source: "..\bin\net48\DoThingsBot.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\net48\Newtonsoft.Json.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\DoThingsBot.Filter\bin\Release\DoThingsBot.Filter.dll"; DestDir: "{app}"; Flags: ignoreversion
 
 ; System resources - always update
 Source: "..\bin\net48\Resources\buffitems.xml"; DestDir: "{app}\Resources"; Flags: ignoreversion
@@ -46,7 +49,13 @@ Root: HKLM32; Subkey: "{#PluginKey}"; ValueType: string; ValueName: "Object"; Va
 Root: HKLM32; Subkey: "{#PluginKey}"; ValueType: string; ValueName: "Assembly"; ValueData: "DoThingsBot.dll"
 Root: HKLM32; Subkey: "{#PluginKey}"; ValueType: string; ValueName: "Path"; ValueData: "{app}"
 Root: HKLM32; Subkey: "{#PluginKey}"; ValueType: string; ValueName: "Surrogate"; ValueData: "{{71A69713-6593-47EC-0002-0000000DECA1}"
-
+; DoThingsBot Network Filter
+Root: HKLM32; Subkey: "{#FilterKey}"; ValueType: string; ValueName: ""; ValueData: "DoThingsBot Filter"; Flags: uninsdeletekey
+Root: HKLM32; Subkey: "{#FilterKey}"; ValueType: dword; ValueName: "Enabled"; ValueData: "1"; Flags: createvalueifdoesntexist
+Root: HKLM32; Subkey: "{#FilterKey}"; ValueType: string; ValueName: "Object"; ValueData: "DoThingsBot.Filter.FilterCore"
+Root: HKLM32; Subkey: "{#FilterKey}"; ValueType: string; ValueName: "Assembly"; ValueData: "DoThingsBot.Filter.dll"
+Root: HKLM32; Subkey: "{#FilterKey}"; ValueType: string; ValueName: "Path"; ValueData: "{app}"
+Root: HKLM32; Subkey: "{#FilterKey}"; ValueType: string; ValueName: "Surrogate"; ValueData: "{{71A69713-6593-47EC-0002-0000000DECA1}"
 
 [Code]
 
