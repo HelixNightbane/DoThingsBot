@@ -80,12 +80,7 @@ namespace DoThingsBot.FSM.States {
                     false,
                     "Portal summon timed out.");
 
-                itemBundle.SetEquipMode(EquipMode.Idle);
-
-                machine.ChangeState(
-                    new BotEquipItemsState(
-                        machine.CurrentState.GetItemBundle()));
-
+                Finished(machine);
                 return;
             }
 
@@ -145,6 +140,11 @@ namespace DoThingsBot.FSM.States {
 
                 var portalLocation = itemBundle.GetCraftMode() == CraftMode.PrimaryPortal ? Config.Portals.PrimaryPortalTieLocation.Value : Config.Portals.SecondaryPortalTieLocation.Value;
                 Globals.Stats.AddPlayerPortalSummoned(itemBundle.GetOwner(), portalLocation);
+
+                Globals.DoThingsBot.ReportAccountPortalResult(
+                    itemBundle.GetOwner(),
+                    true,
+                    "Portal summoned to " + portalLocation);
 
                 Finished(machine);
             }

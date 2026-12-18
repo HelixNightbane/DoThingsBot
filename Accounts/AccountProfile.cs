@@ -23,5 +23,6 @@ namespace DoThingsBot.Accounts
         { get; set; } =
                 new List<CharacterProfile>();
         public List<AccountJob> Jobs { get; set; } = new List<AccountJob>();
+        public bool AutomaticDispatchEnabled { get; set; }
     }
 }

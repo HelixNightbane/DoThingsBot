@@ -27,7 +27,7 @@ namespace DoThingsBot {
         public Chat.ChatManager _chatManager;
 
         public Machine _machine;
-        private string activeAccountPortalJobId;
+        private string activeAccountJobId;
 
 
         public struct PlayerCommand {
@@ -223,12 +223,32 @@ namespace DoThingsBot {
 
             Util.WriteToChat($"cnd:{e.Command} p:{e.PlayerName} a:{e.Arguments}");
 
-            if (currentItemBundle != null && queue.Count > 0) {
-                currentItemBundle = null;
+            if (string.IsNullOrEmpty(e.Command)) return;
+
+            if (!skipQueue && AccountReceptionist.IsEnabled)
+            {
+                try
+                {
+                    if (AccountReceptionist.TryHandle(
+                        e.PlayerName,
+                        e.Command,
+                        e.Arguments))
+                    {
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Util.LogException(ex);
+
+                    ChatManager.Tell(
+                        e.PlayerName,
+                        "Unable to process the account request.");
+
+                    return;
+                }
             }
 
-            if (string.IsNullOrEmpty(e.Command)) return;
-            
             if (JobSuspensionManager.HasSuspendedJob())
             {
                 ChatManager.Tell(
@@ -281,29 +301,6 @@ namespace DoThingsBot {
                     return;
             }
 
-            if (!skipQueue && AccountReceptionist.IsEnabled)
-            {
-                try
-                {
-                    if (AccountReceptionist.TryHandle(
-                        e.PlayerName,
-                        e.Command,
-                        e.Arguments))
-                    {
-                        return;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Util.LogException(ex);
-
-                    ChatManager.Tell(
-                        e.PlayerName,
-                        "Unable to process the account request.");
-
-                    return;
-                }
-            }
 
             switch (e.Command) {
                 case "help":
@@ -1260,7 +1257,7 @@ namespace DoThingsBot {
 
                     AccountDispatcher.Think(
                         CanDispatchAccountJob(),
-                        ExecuteAccountPortal);
+                        ExecuteAccountJob);
 
                     Globals.Stats.Think();
                     Globals.StatsView.Think();
@@ -1604,6 +1601,206 @@ namespace DoThingsBot {
             return true;
         }
 
+        internal bool TryCancelActiveAccountJob(out string reason)
+        {
+            reason = "";
+
+            if (AccountProfileManager.Current == null)
+            {
+                reason = "No account profile loaded.";
+                return false;
+            }
+
+            var job = AccountRuntime.Jobs.GetActive();
+
+            if (job == null)
+            {
+                reason = "No active account job.";
+                return false;
+            }
+
+            if (!CanDispatchAccountJob())
+            {
+                reason = "Cannot cancel while the bot is busy.";
+                return false;
+            }
+
+            if (!AccountRuntime.Jobs.UpdateStatus(
+                job.Id,
+                AccountJobStatus.Cancelled,
+                "Manually cancelled by operator."))
+            {
+                reason = "Unable to cancel active job.";
+                return false;
+            }
+
+            activeAccountJobId = null;
+
+            ChatManager.Tell(
+                job.Customer,
+                "Your " + job.Service +
+                " request has been cancelled.");
+
+            Util.WriteToDebugLog(
+                $"[AccountDispatcher] Manually cancelled " +
+                $"{job.Id} | {job.Service} | {job.Customer}");
+
+            reason = $"{job.Service} job cancelled.";
+
+            return true;
+        }
+        private void ExecuteAccountJob(AccountJob job)
+        {
+            if (!CanDispatchAccountJob())
+                return;
+
+            string command;
+            string arguments = job.Argument ?? "";
+
+            switch (job.Service)
+            {
+                case AccountServiceType.PrimaryPortal:
+                case AccountServiceType.SecondaryPortal:
+                case AccountServiceType.PortalGem:
+
+                    ExecuteAccountPortal(job);
+                    return;
+
+                case AccountServiceType.Tinkering:
+
+                    if (!Config.Tinkering.Enabled.Value)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Tinkering is disabled.");
+
+                        return;
+                    }
+
+                    command = string.Equals(
+                        job.Command,
+                        "trinket",
+                        StringComparison.OrdinalIgnoreCase)
+                            ? "trinket"
+                            : "tinker";
+
+                    break;
+
+                case AccountServiceType.Alchemy:
+                case AccountServiceType.Cooking:
+                case AccountServiceType.Fletching:
+
+                    if (!Config.CraftBot.Enabled.Value)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Crafting is disabled.");
+
+                        return;
+                    }
+
+                    command = "craft";
+                    break;
+
+                case AccountServiceType.Brilliance:
+
+                    if (!Config.BrillBot.Enabled.Value)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Brilliance is disabled.");
+
+                        return;
+                    }
+
+                    command = "brill";
+                    break;
+
+                case AccountServiceType.Buffing:
+
+                    if (!Config.BuffBot.Enabled.Value)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Buffing is disabled.");
+
+                        return;
+                    }
+
+                    command = job.Command ?? "buff";
+
+                    if (command == "buff" &&
+                        !Config.BuffBot.EnableTreeStatsBuffs.Value)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "TreeStats buffing is disabled.");
+
+                        return;
+                    }
+
+                    if (command != "buff" &&
+                        !Buffs.Buffs.GetAllProfileCommands()
+                            .Contains(command))
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Buff profile is unavailable.");
+
+                        return;
+                    }
+
+                    break;
+
+                case AccountServiceType.Stock:
+
+                    if (!Config.Stock.Enabled.Value)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Stock services are disabled.");
+
+                        return;
+                    }
+
+                    command = "stock";
+                    break;
+
+                default:
+
+                    AccountDispatcher.FailJob(
+                        job, "Unsupported account service.");
+
+                    return;
+            }
+
+            try
+            {
+                activeAccountJobId = job.Id;
+
+                AccountRuntime.Jobs.UpdateStatus(
+                    job.Id,
+                    AccountJobStatus.Running,
+                    "Starting " + command);
+
+                Util.WriteToDebugLog(
+                    $"[AccountDispatcher] Executing " +
+                    $"{job.Id} | {job.Service} | " +
+                    $"{job.Customer} | {command}");
+
+                ProcessCommand(
+                    new ChatCommandEventArgs(
+                        job.Customer,
+                        command,
+                        command + " " + arguments,
+                        arguments),
+                    true);
+            }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+
+                // Keep the persistent job active if execution
+                // may already have begun. Do not retry blindly.
+                Util.WriteToDebugLog(
+                    "[AccountDispatcher] Execution requires " +
+                    "manual inspection: " + job.Id);
+            }
+        }
+
         private void ExecuteAccountPortal(AccountJob job)
         {
             if (!CanDispatchAccountJob())
@@ -1719,7 +1916,7 @@ namespace DoThingsBot {
 
             try
             {
-                activeAccountPortalJobId = job.Id;
+                activeAccountJobId = job.Id;
 
                 AccountRuntime.Jobs.UpdateStatus(
                     job.Id,
@@ -1739,7 +1936,7 @@ namespace DoThingsBot {
             }
             catch (Exception ex)
             {
-                activeAccountPortalJobId = null;
+                activeAccountJobId = null;
 
                 Util.LogException(ex);
 
@@ -1755,7 +1952,7 @@ namespace DoThingsBot {
             string reason)
         {
             if (string.IsNullOrWhiteSpace(
-                activeAccountPortalJobId))
+                activeAccountJobId))
             {
                 return;
             }
@@ -1763,7 +1960,7 @@ namespace DoThingsBot {
             var job = AccountRuntime.Jobs.GetActive();
 
             if (job == null ||
-                job.Id != activeAccountPortalJobId ||
+                job.Id != activeAccountJobId ||
                 job.Status != AccountJobStatus.Running)
             {
                 return;
@@ -1788,7 +1985,7 @@ namespace DoThingsBot {
                 $"[AccountDispatcher] Portal result: " +
                 $"{job.Id} | {success} | {reason}");
 
-            activeAccountPortalJobId = null;
+            activeAccountJobId = null;
         }
 
     }

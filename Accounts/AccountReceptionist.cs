@@ -69,6 +69,7 @@ namespace DoThingsBot.Accounts
                     CancelJobs(customer);
                     return true;
 
+                case "trinket":
                 case "tinker":
                     QueueService(
                         customer,
@@ -145,6 +146,19 @@ namespace DoThingsBot.Accounts
                     }
 
                     return true;
+            }
+
+            var buffProfiles = Buffs.Buffs.GetAllProfileCommands();
+
+            if (buffProfiles.Contains(command))
+            {
+                QueueService(
+                    customer,
+                    AccountServiceType.Buffing,
+                    command,
+                    arguments);
+
+                return true;
             }
 
             // Configured portal aliases.
@@ -361,7 +375,9 @@ namespace DoThingsBot.Accounts
                 customer,
                 $"{service} request recorded. " +
                 $"Expected provider: {provider.CharacterName}. " +
-                "Automatic dispatch is not enabled yet.");
+                (AccountRuntime.AutomaticDispatchEnabled
+                    ? "Your request has been queued."
+                    : "Waiting for manual dispatch."));
 
             ShowQueue(customer);
         }

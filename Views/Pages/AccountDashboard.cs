@@ -19,6 +19,7 @@ namespace DoThingsBot.Views.Pages
 
         private readonly HudStaticText status;
         private readonly HudButton autoDispatch;
+        private readonly HudButton cancelActive;
 
         public AccountDashboardPage(MainView mainView)
         {
@@ -47,6 +48,10 @@ namespace DoThingsBot.Views.Pages
                 mainView.view["UIAccountJobsStatus"];
             autoDispatch = (HudButton) 
                 mainView.view["UIAccountJobsAuto"];
+            cancelActive = (HudButton)
+                mainView.view["UIAccountJobsCancel"];
+
+            cancelActive.Hit += CancelActive_Hit;
 
             autoDispatch.Hit += AutoDispatch_Hit;
 
@@ -63,20 +68,42 @@ namespace DoThingsBot.Views.Pages
             RefreshJobs();
         }
         private void AutoDispatch_Hit(
-    object sender,
-    EventArgs e)
+            object sender,
+            EventArgs e)
         {
+            if (AccountProfileManager.Current == null)
+                return;
+
             AccountRuntime.AutomaticDispatchEnabled =
                 !AccountRuntime.AutomaticDispatchEnabled;
 
-            autoDispatch.Text =
-                AccountRuntime.AutomaticDispatchEnabled
-                    ? "Auto Dispatch: ON"
-                    : "Auto Dispatch: OFF";
+            RefreshAutoDispatch();
 
             Util.WriteToDebugLog(
                 "[AccountDispatcher] Automatic dispatch: " +
                 AccountRuntime.AutomaticDispatchEnabled);
+        }
+        private void CancelActive_Hit(
+            object sender,
+            EventArgs e)
+        {
+            try
+            {
+                string reason;
+
+                Globals.DoThingsBot
+                    .TryCancelActiveAccountJob(out reason);
+
+                RefreshJobs();
+
+                status.Text = reason;
+            }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+
+                status.Text = "Unable to cancel active job.";
+            }
         }
         private void RefreshServices_Hit(
             object sender, EventArgs e)
@@ -141,6 +168,8 @@ namespace DoThingsBot.Views.Pages
 
         public void RefreshServices()
         {
+            RefreshAutoDispatch();
+
             services.ClearRows();
 
             var entries = AccountRuntime.Services.GetAll()
@@ -212,12 +241,20 @@ namespace DoThingsBot.Views.Pages
                 Util.LogException(ex);
             }
         }
+        private void RefreshAutoDispatch()
+        {
+            autoDispatch.Text =
+                AccountRuntime.AutomaticDispatchEnabled
+                    ? "Auto Dispatch: ON"
+                    : "Auto Dispatch: OFF";
+        }
 
         public void Dispose()
         {
             AccountRuntime.ServicesChanged -= RefreshServices;
             AccountRuntime.Jobs.Changed -= RefreshJobs;
 
+            cancelActive.Hit -= CancelActive_Hit;
             refreshServices.Hit -= RefreshServices_Hit;
             refreshJobs.Hit -= RefreshJobs_Hit;
             planNext.Hit -= PlanNext_Hit;

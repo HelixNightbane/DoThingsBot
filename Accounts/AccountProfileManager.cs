@@ -585,7 +585,12 @@ namespace DoThingsBot.Accounts
 
             return snapshot;
         }
-
-
+        public static void SetAutomaticDispatchEnabled(bool enabled)
+        {
+            Update(account =>
+            {
+                account.AutomaticDispatchEnabled = enabled;
+            });
+        }
     }
 }

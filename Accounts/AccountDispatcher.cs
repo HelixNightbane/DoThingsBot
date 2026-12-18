@@ -122,9 +122,24 @@ namespace DoThingsBot.Accounts
             DateTime.MinValue;
 
         private static bool IsSupportedService(
-            AccountServiceType service)
+    AccountServiceType service)
         {
-            return AccountServiceDirectory.IsPortal(service);
+            switch (service)
+            {
+                case AccountServiceType.Tinkering:
+                case AccountServiceType.Alchemy:
+                case AccountServiceType.Cooking:
+                case AccountServiceType.Fletching:
+                case AccountServiceType.Brilliance:
+                case AccountServiceType.Buffing:
+                case AccountServiceType.Stock:
+                case AccountServiceType.PrimaryPortal:
+                case AccountServiceType.SecondaryPortal:
+                    return true;
+
+                default:
+                    return false;
+            }
         }
 
         public static void Think(
@@ -171,7 +186,18 @@ namespace DoThingsBot.Accounts
             {
                 // Do not bypass unsupported jobs.
                 if (!IsSupportedService(next.Service))
+                {
+                    if (AccountRuntime.Jobs.TryClaim(
+                        next.Id,
+                        cf.Name))
+                    {
+                        FailJob(
+                            next,
+                            "This service does not support automatic execution yet.");
+                    }
+
                     return;
+                }
 
                 ClaimNext();
                 return;
@@ -185,7 +211,17 @@ namespace DoThingsBot.Accounts
             Action<AccountJob> executePortal)
         {
             if (!IsSupportedService(job.Service))
+            {
+                if (job.Status == AccountJobStatus.Resolving ||
+                    job.Status == AccountJobStatus.WaitingForCharacter)
+                {
+                    FailJob(
+                        job,
+                        "This service does not support automatic execution yet.");
+                }
+
                 return;
+            }
 
             // Never automatically repeat a running job.
             if (job.Status == AccountJobStatus.Running)
