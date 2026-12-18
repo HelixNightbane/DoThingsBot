@@ -105,6 +105,12 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Accounts\AccountProfile.cs" />
+    <Compile Include="Accounts\AccountProfileManager.cs" />
+    <Compile Include="Accounts\AccountProfileStore.cs" />
+    <Compile Include="Accounts\BotService.cs" />
+    <Compile Include="Accounts\CharacterProfile.cs" />
+    <Compile Include="Accounts\ServiceRules.cs" />
     <Compile Include="Buffs\BuffProfile.cs" />
     <Compile Include="Buffs\Buffs.cs" />
     <Compile Include="Buffs\TreeStatsCharacter.cs" />
@@ -112,6 +118,8 @@
     <Compile Include="Config.cs" />
     <Compile Include="DoThingsBot.cs" />
     <Compile Include="DecalProxy.cs" />
+    <Compile Include="DoThingsBot.Filter\CharacterRoster.cs" />
+    <Compile Include="DoThingsBot.Filter\CharacterRosterStore.cs" />
     <Compile Include="DoThingsBot.Filter\FilterHeartbeat.cs" />
     <Compile Include="DoThingsBot.Filter\RelogRequest.cs" />
     <Compile Include="DoThingsBot.Filter\RelogRequestStore.cs" />

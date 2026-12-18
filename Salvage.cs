@@ -117,12 +117,17 @@ namespace DoThingsBot {
 
         public static bool IsSalvageFP(WorldObject wo)
         {
-            Match checkfp = Regex.Match(wo.Name, "(^Foolproof (?<Material>.+)||(?<Material>.+) Foolproof)");
-            if (wo.ObjectClass == ObjectClass.Misc && checkfp.Success) return true;
-            else
+            if (wo == null ||
+                wo.ObjectClass != ObjectClass.Misc ||
+                string.IsNullOrEmpty(wo.Name))
             {
                 return false;
             }
+
+            return Regex.IsMatch(
+                wo.Name.Trim(),
+                @"^(?:Foolproof(?:\s+.+)?|.+\s+Foolproof)$",
+                RegexOptions.IgnoreCase);
         }
 
         public static bool IsSalvage(WorldObject wo)

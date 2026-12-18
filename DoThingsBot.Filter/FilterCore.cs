@@ -18,11 +18,27 @@ namespace DoThingsBot.Filter {
         private DateTime selectionClickAt = DateTime.MinValue;
         private bool waitingToEnter;
         protected override void Startup() {
+            try
+            {
+                CharacterRosterStore.Clear();
+            }
+            catch (Exception ex)
+            {
+                FilterLog.Write(ex.ToString());
+            }
             ServerDispatch += OnServerDispatch; ClientDispatch += OnClientDispatch;
             relogTimer.Interval = 500; relogTimer.Tick += OnRelogTimer; relogTimer.Start();
             FilterLog.Write("DTB Filter started.");
         }
         protected override void Shutdown() {
+            try
+            {
+                CharacterRosterStore.Clear();
+            }
+            catch (Exception ex)
+            {
+                FilterLog.Write(ex.ToString());
+            }
             ServerDispatch -= OnServerDispatch; ClientDispatch -= OnClientDispatch;
             relogTimer.Stop(); relogTimer.Tick -= OnRelogTimer; relogTimer.Dispose();
             try { FilterHeartbeat.Clear(); } catch (Exception ex) { FilterLog.Write(ex.ToString()); }
@@ -35,11 +51,50 @@ namespace DoThingsBot.Filter {
                         loggedIn = false; atCharacterSelection = false;
                         FilterLog.Write("Character logged out."); break;
                     case 0xF658:
-                        characters.Clear(); totalSlots = e.Message.Value<uint>("slotCount");
-                        uint count = e.Message.Value<uint>("characterCount");
-                        for (int i=0; i<count; i++) characters.Add(e.Message.Struct("characters").Struct(i).Value<string>("name"));
-                        characters.Sort(StringComparer.Ordinal);
-                        FilterLog.Write("Loaded " + characters.Count + " characters."); break;
+                        {
+                            uint slots = e.Message.Value<uint>("slotCount");
+                            uint count = e.Message.Value<uint>("characterCount");
+
+                            var capturedCharacters = new List<string>();
+
+                            for (int i = 0; i < count; i++)
+                            {
+                                capturedCharacters.Add(
+                                    e.Message
+                                        .Struct("characters")
+                                        .Struct(i)
+                                        .Value<string>("name"));
+                            }
+
+                            capturedCharacters.Sort(StringComparer.Ordinal);
+
+                            characters.Clear();
+                            characters.AddRange(capturedCharacters);
+                            totalSlots = slots;
+
+                            FilterLog.Write(
+                                "Loaded " + characters.Count +
+                                " of " + totalSlots + " character slots.");
+
+                            try
+                            {
+                                CharacterRosterStore.Save(new CharacterRoster
+                                {
+                                    TotalSlots = totalSlots,
+                                    Characters = characters.ToArray(),
+                                    CapturedAtUtc = DateTime.UtcNow
+                                });
+
+                                FilterLog.Write("Account roster published.");
+                            }
+                            catch (Exception ex)
+                            {
+                                FilterLog.Write(
+                                    "Failed to publish account roster: " + ex);
+                            }
+
+                            break;
+                        }
                     case 0xF7E1:
                         if (!loggedIn) { atCharacterSelection = true; FilterLog.Write("Character selection is ready."); } break;
                     case 0xF746:

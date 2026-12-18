@@ -10,6 +10,7 @@ using MyClasses.MetaViewWrappers;
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using DoThingsBot.Accounts;
 
 namespace DoThingsBot {
     //Attaches events from core
@@ -137,7 +138,28 @@ namespace DoThingsBot {
 
                 Mag.Shared.Settings.SettingsFile.SaveXmlDocument();
                 Buffs.Buffs.LoadProfiles();
-                
+
+                try
+                {
+                    var account = AccountProfileManager.Refresh();
+
+                    Util.WriteToDebugLog(
+                        "[Account] Loaded profile " +
+                        account.AccountId.ToString("N"));
+
+                    Util.WriteToChat(
+                        $"[Account] Loaded {account.DisplayName} " +
+                        $"({account.Characters.Count} known characters)");
+                }
+                catch (Exception ex)
+                {
+                    Util.LogException(ex);
+
+                    Util.WriteToDebugLog(
+                        "[Account] Account management unavailable. " +
+                        "Continuing in standalone mode.");
+                }
+
                 mainView = new MainView();
                 Globals.MainView = mainView;
                 Globals.Stats = new Stats.Stats();
@@ -162,6 +184,9 @@ namespace DoThingsBot {
         [BaseEvent("Logoff", "CharacterFilter")]
         private void CharacterFilter_Logoff(object sender, Decal.Adapter.Wrappers.LogoffEventArgs e) {
             try {
+
+                AccountProfileManager.Clear();
+
                 if (bot.isRunning) {
                     bot.Stop();
                 }

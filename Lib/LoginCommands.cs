@@ -1,3 +1,4 @@
+using DoThingsBot.Accounts;
 using System;
 using DoThingsBot.Filter;
 namespace DoThingsBot.Lib {
@@ -10,6 +11,73 @@ namespace DoThingsBot.Lib {
             string action=parts[0].ToLowerInvariant(), args=parts.Length>1?parts[1].Trim():"";
             try {
                 switch(action) {
+                    case "account":
+                        {
+                            var account = AccountProfileManager.Current
+                                ?? AccountProfileManager.Refresh();
+
+                            Util.WriteToChat(
+                                "[DTB] Account: " + account.DisplayName);
+
+                            Util.WriteToChat(
+                                "[DTB] Account ID: " + account.AccountId);
+
+                            Util.WriteToChat(
+                                "[DTB] Server: " + account.Server);
+
+                            Util.WriteToChat(
+                                "[DTB] Multi-character mode: " +
+                                account.MultiCharacterEnabled);
+
+                            foreach (var character in account.Characters)
+                            {
+                                string status = !character.IsPresent
+                                    ? "Missing"
+                                    : character.Enabled
+                                        ? "Enabled"
+                                        : "Disabled";
+
+                                Util.WriteToChat(
+                                    $"[DTB] {character.Name} ({status}) " +
+                                    $"- {character.Services}");
+                            }
+
+                            return true;
+                        }
+                    case "characters":
+                        {
+                            var roster = CharacterRosterStore.Load();
+
+                            if (roster == null || roster.Characters == null)
+                            {
+                                Util.WriteToChat(
+                                    "[DTB] Account roster not available. " +
+                                    "Return to character selection and log in again.");
+
+                                return true;
+                            }
+
+                            string current =
+                                Globals.Core.CharacterFilter.Name;
+
+                            Util.WriteToChat(
+                                $"[DTB] Account roster: " +
+                                $"{roster.Characters.Length}/{roster.TotalSlots}");
+
+                            foreach (string character in roster.Characters)
+                            {
+                                bool isCurrent = string.Equals(
+                                    character,
+                                    current,
+                                    StringComparison.OrdinalIgnoreCase);
+
+                                Util.WriteToChat(
+                                    "[DTB] " + character +
+                                    (isCurrent ? " (Current)" : ""));
+                            }
+
+                            return true;
+                        }
                     case "relog":
                     case "switch":
                     case "schedulerelog":
