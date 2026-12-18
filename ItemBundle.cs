@@ -1,5 +1,6 @@
 ﻿using Decal.Adapter;
 using Decal.Adapter.Wrappers;
+using DoThingsBot.Lib;
 using DoThingsBot.Lib.Recipes;
 using Newtonsoft.Json;
 using System;
@@ -25,7 +26,8 @@ namespace DoThingsBot {
         InfiniteLeather = 12,
         InfiniteDye = 13,
         Brill = 14,
-        Stock = 15
+        Stock = 15,
+        Trinket = 16
     }
 
     public enum EquipMode {
@@ -47,7 +49,8 @@ namespace DoThingsBot {
         Unkown = 1,
         Weapon = 2,
         Armor = 3,
-        Jewelry = 4
+        Jewelry = 4,
+        Trinket = 5
     }
 
     public enum WeaponType {
@@ -88,6 +91,27 @@ namespace DoThingsBot {
         public bool DidLoad = false;
 
         private string portalCommand = "";
+
+        public bool TinkPlanApproved = false;
+
+        public Dictionary<int, double> PlannedTinkChances =
+            new Dictionary<int, double>();
+
+        public List<int> PlannedTinkOrder =
+            new List<int>();
+        public TrinketPlan TrinketJob { get; set; }
+        public TrinketJob BulkTrinketJob { get; set; }
+
+        public double OverallTinkChance = 0;
+        public int? RequestedFinalTink = null;
+
+        public bool CollectingAdditionalBuffItems = false;
+        public JobSuspensionManager.SuspendedJob PendingRelogJob;
+
+        public int PendingRelogDelaySeconds;
+
+        public int RareReloggedForItemId;
+
 
         public ItemBundle() {
         }
@@ -295,7 +319,7 @@ namespace DoThingsBot {
                     playerData = new PlayerData(GetOwner());
                 }
 
-                if (playerData.itemIds.Count > 0) {
+                if(!WasPaused && playerData.itemIds.Count > 0) {
                     foreach (int id in playerData.itemIds) {
                         if (!playerData.stolenItemIds.Contains(id)) {
                             playerData.stolenItemIds.Add(id);
@@ -347,6 +371,15 @@ namespace DoThingsBot {
                 }
 
                 playerData.itemIds.Add(wo.Id);
+
+                if (GetCraftMode() == CraftMode.Trinket)
+                {
+                    targetType = CraftTargetType.Trinket;
+
+                    isValid = true;
+
+                    return true;
+                }
 
                 if (!skipCheck) {
                     SetTargetCraftType(wo);
@@ -480,6 +513,24 @@ namespace DoThingsBot {
 
                 if (HasOnlyBuffItems()) return true;
 
+                if (GetCraftMode() == CraftMode.Trinket)
+                {
+                    string reason;
+
+                    bool valid = TrinketTradeValidator.ValidateFinal(
+                        this,
+                        out reason);
+
+                    invalidReason = reason;
+
+                    Util.WriteToDebugLog(
+                        $"[Trinket] Final validation: " +
+                        $"Valid={valid}, Reason={reason}, " +
+                        $"Items={GetItems().Count}");
+
+                    return valid;
+                }
+
                 if (GetSalvages().Count == 0) {
                     return CheckValidRecipe();
                 }
@@ -543,29 +594,37 @@ namespace DoThingsBot {
             catch (Exception ex) { Util.LogException(ex); }
         }
 
-        internal void Pause() {
-            try {
-                IsPaused = true;
+        internal void MarkAsActive()
+        {
+            try
+            {
                 SavePlayerData();
 
-                var src = Path.Combine(Util.GetPlayerDataDirectory(), GetOwner() + ".json");
-                var dest = Path.Combine(Util.GetResumablePlayersDataDirectory(), GetOwner() + ".json");
+                var src = Path.Combine(
+                    Util.GetPlayerDataDirectory(),
+                    GetOwner() + ".json");
 
-                File.Copy(src, dest, true);
+                var dest = Path.Combine(
+                    Util.GetResumablePlayersDataDirectory(),
+                    GetOwner() + ".json");
+
+                // SavePlayerData already writes here
+                // when the resumable file exists.
+                if (!File.Exists(dest))
+                {
+                    File.Copy(src, dest, false);
+                }
             }
-            catch (Exception ex) { Util.LogException(ex); }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+            }
         }
 
-        internal void MarkAsActive() {
-            try {
-                SavePlayerData();
-
-                var src = Path.Combine(Util.GetPlayerDataDirectory(), GetOwner() + ".json");
-                var dest = Path.Combine(Util.GetResumablePlayersDataDirectory(), GetOwner() + ".json");
-
-                File.Copy(src, dest, true);
-            }
-            catch (Exception ex) { Util.LogException(ex); }
+        internal void Pause()
+        {
+            IsPaused = true;
+            MarkAsActive();
         }
 
         public bool CheckIsValid() {
@@ -592,15 +651,22 @@ namespace DoThingsBot {
         private bool CanAddWorldObject(WorldObject wo) {
             try
             {
+                if (GetCraftMode() == CraftMode.Trinket)
+                {
+                    string reason;
+
+                    bool valid = TrinketTradeValidator.CanAdd(
+                        this,
+                        wo,
+                        out reason);
+
+                    invalidReason = reason;
+
+                    return valid;
+                }
 
                 if (Util.IsValidBuffItem(wo) && Util.CanUseBuffItem(wo))
                 {
-                    if (Util.IsRare(wo) && !Spells.CanUseRare())
-                    {
-                        invalidReason = $"I need to wait {Util.GetFriendlyTimeDifference((ulong)Spells.GetTimeUntilCanUseRareAgain())} until I can use another rare.";
-                        return false;
-                    }
-
                     return true;
                 }
 
@@ -633,6 +699,21 @@ namespace DoThingsBot {
                         invalidReason = $"That item doesn't appear to be dyeable: {Util.GetGameItemDisplayName(wo)}";
                         return false;
                     }
+                }
+
+                if (GetCraftMode() == CraftMode.Trinket)
+                {
+                    string reason;
+
+                    bool valid =
+                        TrinketTradeValidator.CanAdd(
+                            this,
+                            wo,
+                            out reason);
+
+                    invalidReason = reason;
+
+                    return valid;
                 }
 
                 WorldObject targetItem = GetTargetItem();
@@ -772,21 +853,69 @@ namespace DoThingsBot {
             return playerData.itemIds.Count > 0;
         }
 
-        public List<int> GetStolenItems() {
-            try {
-                List<int> stolenIds = new List<int>();
-                List<int> idsIveSeen = new List<int>(playerData.itemDescriptions.Keys);
 
-                foreach (var wo in CoreManager.Current.WorldFilter.GetInventory()) {
-                    if ((idsIveSeen.Contains(wo.Id) || playerData.itemIds.Contains(wo.Id)) && !stolenIds.Contains(wo.Id)) {
+        public List<int> GetStolenItems()
+        {
+            try
+            {
+                var stolenIds = new List<int>();
+
+                var idsIveSeen =
+                    new List<int>(
+                        playerData.itemDescriptions.Keys);
+
+                Util.WriteToDebugLog(
+                    "[Recovery] Owner: " + GetOwner());
+
+                Util.WriteToDebugLog(
+                    "[Recovery] Tracked IDs: " +
+                    string.Join(", ",
+                        playerData.itemIds.ConvertAll(
+                            id => $"0x{id:X8}")));
+
+                Util.WriteToDebugLog(
+                    "[Recovery] Description IDs: " +
+                    string.Join(", ",
+                        idsIveSeen.ConvertAll(
+                            id => $"0x{id:X8}")));
+
+                foreach (var wo in
+                    CoreManager.Current.WorldFilter.GetInventory())
+                {
+                    bool tracked =
+                        idsIveSeen.Contains(wo.Id) ||
+                        playerData.itemIds.Contains(wo.Id);
+
+                    if (ArmatureHelper.IsArmature(wo))
+                    {
+                        Util.WriteToDebugLog(
+                            $"[Recovery] Armature: " +
+                            $"0x{wo.Id:X8}, " +
+                            $"Name={wo.Name}, " +
+                            $"Tracked={tracked}");
+                    }
+
+                    if (tracked &&
+                        !stolenIds.Contains(wo.Id))
+                    {
                         stolenIds.Add(wo.Id);
                     }
                 }
 
+                Util.WriteToDebugLog(
+                    $"[Recovery] Returning " +
+                    $"{stolenIds.Count} items.");
+
                 return stolenIds;
             }
-            catch (Exception e) { Util.LogException(e); return new List<int>(); }
+            catch (Exception e)
+            {
+                Util.LogException(e);
+
+                return new List<int>();
+            }
         }
+
 
         List<int> destroyedIds = new List<int>();
 
@@ -811,6 +940,87 @@ namespace DoThingsBot {
                 SavePlayerData();
             }
             catch (Exception e) { Util.LogException(e); }
+        }
+
+        public bool ReplaceTrackedItem(
+    int oldId,
+    int newId)
+        {
+            if (oldId == 0 || newId == 0)
+                return false;
+
+            if (oldId == newId)
+                return GetItems().Contains(oldId);
+
+            if (!playerData.itemIds.Contains(oldId))
+                return false;
+
+            if (playerData.itemIds.Contains(newId))
+                return false;
+
+            var wo =
+                CoreManager.Current.WorldFilter[newId];
+
+            if (wo == null)
+                return false;
+
+            bool owned = false;
+
+            foreach (var item in
+                CoreManager.Current.WorldFilter.GetInventory())
+            {
+                if (item.Id == newId)
+                {
+                    owned = true;
+                    break;
+                }
+            }
+
+            if (!owned)
+                return false;
+
+            playerData.itemIds.Remove(oldId);
+
+            playerData.itemIds.Add(newId);
+
+            SavePlayerData();
+
+            Util.WriteToDebugLog(
+                $"[Trinket] Replaced tracked item " +
+                $"0x{oldId:X8} with 0x{newId:X8}.");
+
+            return true;
+        }
+
+        public bool TrackCreatedItem(int id)
+        {
+            if (id == 0)
+                return false;
+
+            bool owned = false;
+
+            foreach (var wo in
+                CoreManager.Current.WorldFilter.GetInventory())
+            {
+                if (wo.Id == id)
+                {
+                    owned = true;
+                    break;
+                }
+            }
+
+            if (!owned)
+                return false;
+
+            if (!playerData.itemIds.Contains(id))
+                playerData.itemIds.Add(id);
+
+            SavePlayerData();
+
+            Util.WriteToDebugLog(
+                $"[Trinket] Tracking created item 0x{id:X8}.");
+
+            return true;
         }
 
         public WorldObject GetTargetItem() {
@@ -844,36 +1054,36 @@ namespace DoThingsBot {
 
         public void SetItemTargets() {
             try {
-                List<WorldObject> salvages = GetWeaponTinkeringSalvages();
+                List<WorldObject> salvages = GetOrderedTinkeringSalvages();
 
                 // imbue first, then lowest wk, then FP
-                salvages.Sort(
-                    delegate (WorldObject p1, WorldObject p2) {
-                        if (Salvage.IsImbueSalvage(p1) && Salvage.IsImbueSalvage(p2)) {
-                            return 0;
-                        }
-                        else if (Salvage.IsImbueSalvage(p1)) {
-                            return -1;
-                        }
-                        else if (Salvage.IsImbueSalvage(p2)) {
-                            return 1;
-                        }
-                        else if (Salvage.IsImbueSalvageFP(p1) && Salvage.IsImbueSalvageFP(p2))
-                        {
-                            return 11;
-                        }
-                        else if (Salvage.IsImbueSalvageFP(p1)) {
-                            return 12;
-                        }
-                        else if (Salvage.IsImbueSalvageFP(p2))
-                        {
-                            return 13;
-                        }
-                        else {
-                            return p1.Values(DoubleValueKey.SalvageWorkmanship).CompareTo(p2.Values(DoubleValueKey.SalvageWorkmanship));
-                        }
-                    }
-                );
+                //salvages.Sort(
+                //    delegate (WorldObject p1, WorldObject p2) {
+                //        if (Salvage.IsImbueSalvage(p1) && Salvage.IsImbueSalvage(p2)) {
+                //            return 0;
+                //        }
+                //        else if (Salvage.IsImbueSalvage(p1)) {
+                //            return -1;
+                //        }
+                //        else if (Salvage.IsImbueSalvage(p2)) {
+                //            return 1;
+                //        }
+                //        else if (Salvage.IsImbueSalvageFP(p1) && Salvage.IsImbueSalvageFP(p2))
+                //        {
+                //            return 11;
+                //        }
+                //        else if (Salvage.IsImbueSalvageFP(p1)) {
+                //            return 12;
+                //        }
+                //        else if (Salvage.IsImbueSalvageFP(p2))
+                //        {
+                //            return 13;
+                //        }
+                //        else {
+                //            return p1.Values(DoubleValueKey.SalvageWorkmanship).CompareTo(p2.Values(DoubleValueKey.SalvageWorkmanship));
+                //        }
+                //    }
+                //);
                 string itemNames = "";
 
                 foreach (WorldObject wo in salvages) {
@@ -1016,6 +1226,8 @@ namespace DoThingsBot {
         public void ClearItems() {
             try {
                 isValid = true;
+                TrinketJob = null;
+                BulkTrinketJob = null;
                 playerData.itemIds.Clear();
                 SavePlayerData();
             }
@@ -1222,6 +1434,37 @@ namespace DoThingsBot {
             var buffItems = GetBuffItems();
 
             return buffItems.Count == playerData.itemIds.Count;
+        }
+        public List<WorldObject> GetOrderedTinkeringSalvages()
+        {
+            var salvages = GetWeaponTinkeringSalvages();
+
+            salvages.Sort((p1, p2) =>
+            {
+                // Normal imbues first, foolproof last.
+                int priority1 = Salvage.IsImbueSalvage(p1) ? 0 :
+                                Salvage.IsSalvageFP(p1) ? 2 : 1;
+
+                int priority2 = Salvage.IsImbueSalvage(p2) ? 0 :
+                                Salvage.IsSalvageFP(p2) ? 2 : 1;
+
+                int comparison = priority1.CompareTo(priority2);
+
+                if (comparison != 0)
+                    return comparison;
+
+                comparison = p1.Values(
+                    DoubleValueKey.SalvageWorkmanship).CompareTo(
+                        p2.Values(DoubleValueKey.SalvageWorkmanship));
+
+                if (comparison != 0)
+                    return comparison;
+
+                // Ensure consistent ordering for identical workmanship.
+                return p1.Id.CompareTo(p2.Id);
+            });
+
+            return salvages;
         }
     }
 }

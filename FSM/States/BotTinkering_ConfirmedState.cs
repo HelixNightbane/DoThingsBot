@@ -75,10 +75,16 @@ namespace DoThingsBot.FSM.States {
                     Globals.Stats.AddPlayerSalvageBagApplied(itemBundle.GetOwner(), salvageType, 1);
 
                     Util.WriteToDebugLog(e.Text);
-                    
-                    itemBundle.SetItemDestroyed(itemBundle.GetUseItemTarget());
 
-                    if (itemBundle.HasItemsLeftToWorkOn()) {
+                    int consumedSalvageId = itemBundle.GetUseItemTarget();
+
+                    itemBundle.PlannedTinkOrder.Remove(consumedSalvageId);
+                    itemBundle.PlannedTinkChances.Remove(consumedSalvageId);
+
+                    itemBundle.SetItemDestroyed(consumedSalvageId);
+
+                    if (itemBundle.HasItemsLeftToWorkOn() &&
+                            itemBundle.PlannedTinkOrder.Count > 0) {
                         System.Threading.Timer timer = null;
                         timer = new System.Threading.Timer((obj) => {
                             _machine.ChangeState(new BotTinkering_TrySuccessState(itemBundle));

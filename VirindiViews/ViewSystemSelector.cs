@@ -1,5 +1,6 @@
 ///////////////////////////////////////////////////////////////////////////////
-//File: ViewSystemSelector.cs
+//File: ViewSystem
+//cs
 //
 //Description: Contains the MyClasses.MetaViewWrappers.ViewSystemSelector class,
 //  which is used to determine whether the Virindi View Service is enabled.

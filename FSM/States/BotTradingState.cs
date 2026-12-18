@@ -43,6 +43,19 @@ namespace DoThingsBot.FSM.States {
 
         void ChatManager_ChatCommand(object sender, ChatCommandEventArgs e) {
             try {
+                if (!string.Equals(
+        e.PlayerName,
+        itemBundle.GetOwner(),
+        StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                if (_machine.IsOrWillBeInState(
+                        "BotTrinket_SelectMaterialsState"))
+                {
+                    return;
+                }
                 switch (e.Command) {
                     case "cancel":
                         didCancel = true;
@@ -56,6 +69,26 @@ namespace DoThingsBot.FSM.States {
 
         public void Think(Machine machine) {
             if (didCancel) return;
+
+            if (_machine.IsOrWillBeInState(
+        "BotTrinket_SelectMaterialsState") ||
+    _machine.IsOrWillBeInState(
+        "BotTrinket_AcceptTradeState"))
+            {
+                _machine.Think();
+                return;
+            }
+
+            var finishedState = _machine.CurrentState as BotTrading_FinishedState;
+
+            if (finishedState != null &&
+                !finishedState.ReadyToContinue &&
+                DateTime.UtcNow - firstThought <
+                    TimeSpan.FromSeconds(180))
+            {
+                _machine.Think();
+                return;
+            }
 
             if (DateTime.UtcNow - firstThought > TimeSpan.FromSeconds(180)) {
                 if (!didFail) {
@@ -78,6 +111,29 @@ namespace DoThingsBot.FSM.States {
                     return;
                 }
                 else if (_machine.IsInState("BotTrading_FinishedState")) {
+                    if (itemBundle.GetCraftMode() == CraftMode.Trinket)
+                    {
+                        if (itemBundle.BulkTrinketJob == null)
+                        {
+                            ChatManager.Tell(
+                                itemBundle.GetOwner(),
+                                "My trinket crafting plan is missing. " +
+                                "Please use 'lostitems'.");
+
+                            machine.ChangeState(
+                                new BotFinishState(itemBundle));
+
+                            return;
+                        }
+
+                        itemBundle.SetEquipMode(
+                            EquipMode.TinkerItem);
+
+                        machine.ChangeState(
+                            new BotEquipItemsState(itemBundle));
+
+                        return;
+                    }
                     if (itemBundle.GetCraftMode() == CraftMode.WeaponTinkering && itemBundle.HasOnlyBuffItems()) {
                         machine.ChangeState(new BotTinkeringState(itemBundle));
                         return;

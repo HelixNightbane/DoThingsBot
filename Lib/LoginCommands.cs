@@ -1,0 +1,32 @@
+using System;
+using DoThingsBot.Filter;
+namespace DoThingsBot.Lib {
+    public static class LoginCommands {
+        // Call only from local command handler; provide actual idle/job guard.
+        public static bool TryHandle(string command, Func<bool> canSwitch) {
+            if (string.IsNullOrWhiteSpace(command) || !command.Trim().StartsWith("/dtb ", StringComparison.OrdinalIgnoreCase)) return false;
+            var parts=command.Trim().Substring(5).Trim().Split(new[]{' '},2,StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length==0) return false;
+            string action=parts[0].ToLowerInvariant(), args=parts.Length>1?parts[1].Trim():"";
+            try {
+                switch(action) {
+                    case "relog":
+                    case "switch":
+                    case "schedulerelog":
+                        if (canSwitch==null || !canSwitch()) { Util.WriteToChat("Character switching unavailable during an active job."); return true; }
+                        if(action=="switch") { if(args.Length==0) { Util.WriteToChat("Usage: /dtb switch Character Name"); return true; } LoginManager.SwitchCharacter(args); return true; }
+                        int seconds=185;
+                        if(args.Length>0 && (!int.TryParse(args,out seconds) || seconds<0 || seconds>3600)) { Util.WriteToChat("Usage: /dtb relog [0-3600 seconds]"); return true; }
+                        if(action=="schedulerelog") { LoginManager.RequestRelog(seconds); Util.WriteToChat("Scheduled; log out manually to test."); }
+                        else LoginManager.Relog(seconds);
+                        return true;
+                    case "cancelrelog": LoginManager.CancelPendingLogin(); Util.WriteToChat("Pending login cancelled."); return true;
+                    case "relogstatus":
+                        var request=RelogRequestStore.Load();
+                        Util.WriteToChat("Filter alive: " + FilterHeartbeat.IsAlive() + "; " + (request==null?"No pending request.":request.CharacterName+", delay "+request.DelaySeconds+"s")); return true;
+                    default: return false;
+                }
+            } catch(Exception ex) { Util.LogException(ex); Util.WriteToChat("Login command failed: " + ex.Message); return true; }
+        }
+    }
+}

@@ -109,7 +109,13 @@ namespace DoThingsBot.FSM {
         public bool IsInState(string state) {
             return (IsRunning && CurrentState != null && CurrentState.Name == state);
         }
-
+        public bool IsStrictlyIdle()
+        {
+            return IsRunning &&
+                   CurrentState != null &&
+                   CurrentState.Name == "BotIdleState" &&
+                   NextState == null;
+        }
         public bool IsOrWillBeInState(string state) {
             if (IsRunning) {
                 if (CurrentState != null && CurrentState.Name == state) {

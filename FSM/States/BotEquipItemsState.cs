@@ -117,11 +117,17 @@ namespace DoThingsBot.FSM.States {
             catch (Exception ex) { Util.LogException(ex); }
         }
 
-        public void Exit(Machine machine) {
-            try {
-
+        public void Exit(Machine machine)
+        {
+            try
+            {
+                CoreManager.Current.WorldFilter.ChangeObject -=
+                    WorldFilter_ChangeObject;
             }
-            catch (Exception e) { Util.LogException(e); }
+            catch (Exception e)
+            {
+                Util.LogException(e);
+            }
         }
 
         public void GoToNextState() {
@@ -129,7 +135,17 @@ namespace DoThingsBot.FSM.States {
                 _machine.ChangeState(new BotCheckSkillsState(GetItemBundle()));
                 return;
             }
+            if (itemBundle.GetCraftMode() ==
+        CraftMode.Trinket &&
+    itemBundle.GetEquipMode() ==
+        EquipMode.TinkerItem)
+            {
+                _machine.ChangeState(
+                    new BotTrinket_AwaitCommandState(
+                        itemBundle));
 
+                return;
+            }
             switch (itemBundle.GetEquipMode()) {
                 case EquipMode.Idle:
                     _machine.ChangeState(new BotIdleState());
@@ -153,7 +169,21 @@ namespace DoThingsBot.FSM.States {
                     _machine.ChangeState(new BotTinkeringState(GetItemBundle()));
                     return;
                 case EquipMode.TinkerItem:
-                    _machine.ChangeState(new BotTinkeringState(GetItemBundle()));
+
+                    if (itemBundle.GetCraftMode() ==
+                        CraftMode.Trinket)
+                    {
+                        _machine.ChangeState(
+                            new BotTrinket_AwaitCommandState(
+                                itemBundle));
+                    }
+                    else
+                    {
+                        _machine.ChangeState(
+                            new BotTinkeringState(
+                                GetItemBundle()));
+                    }
+
                     return;
                 case EquipMode.Craft:
                     _machine.ChangeState(new BotCraftingState(GetItemBundle()));

@@ -1,15 +1,15 @@
-﻿using System;
-using System.IO;
-
-using Decal.Adapter;
-using MyClasses.MetaViewWrappers;
-using DoThingsBot.Views;
-using Decal.Filters;
-using System.Runtime.InteropServices;
+﻿using Decal.Adapter;
 using Decal.Adapter.Messages;
 using Decal.Adapter.Wrappers;
-using DoThingsBot.Lib;
+using Decal.Filters;
 using DoThingsBot.Buffs;
+using DoThingsBot.FSM;
+using DoThingsBot.Lib;
+using DoThingsBot.Views;
+using MyClasses.MetaViewWrappers;
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
 
 namespace DoThingsBot {
     //Attaches events from core
@@ -182,6 +182,22 @@ namespace DoThingsBot {
 
         void Current_CommandLineText(object sender, ChatParserInterceptEventArgs e) {
             try {
+                if (LoginCommands.TryHandle(
+                    e.Text,
+                    () => Globals.DoThingsBot != null &&
+                          Globals.DoThingsBot._machine != null &&
+                          Globals.DoThingsBot._machine.IsStrictlyIdle() &&
+                          !JobSuspensionManager.HasSuspendedJob() &&
+                          !Globals.DoThingsBot.HasTradeOpen() &&
+                          Globals.DoThingsBot.queue.Count == 0 &&
+                          (Globals.DoThingsBot.currentItemBundle == null ||
+                           Globals.DoThingsBot.currentItemBundle
+                               .GetItems().Count == 0)))
+                {
+                    e.Eat = true;
+                    return;
+                }
+
                 if (e.Text == "/dtb test") {
                     e.Eat = true;
                 }

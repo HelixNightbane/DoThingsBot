@@ -53,6 +53,13 @@ namespace DoThingsBot.FSM.States {
             }
             else if (Globals.DoThingsBot.HasTradeOpen() && Globals.DoThingsBot.GetTradePartner() == player.Id) {
                 // trade has been opened
+                if (itemBundle.CollectingAdditionalBuffItems)
+                {
+                    _machine.ChangeState(
+                        new BotTrading_AwaitingBuffItemsState(itemBundle));
+
+                    return;
+                }
                 if (itemBundle.GetCraftMode() == CraftMode.GiveBackItems) {
                     _machine.ChangeState(new BotTrading_ReturnItemsState(itemBundle));
                 }

@@ -118,6 +118,129 @@ namespace DoThingsBot.FSM.States {
                         return;
                     }
 
+                    var currentSalvage = CoreManager.Current.WorldFilter[useItem];
+
+                    if (currentSalvage != null &&
+                        currentSalvage.HasIdData)
+                    {
+                        var requiredType =
+                            Salvage.GetFromWorldObject(
+                                currentSalvage).tinkerType;
+
+                        if (requiredType != TinkerType.Unknown)
+                        {
+                            string equipmentReason;
+
+                            if (!TinkeringEquipment.Verify(
+                                    requiredType,
+                                    out equipmentReason))
+                            {
+                                itemBundle.TinkPlanApproved = false;
+
+                                Util.WriteToDebugLog(
+                                    "[TinkerEquip] Verification failed: " +
+                                    equipmentReason);
+
+                                ChatManager.Tell(
+                                    itemBundle.GetOwner(),
+                                    "My tinkering equipment is incomplete. " +
+                                    "I cannot safely continue.");
+
+                                didFail = true;
+
+                                _machine.ChangeState(
+                                    new BotTinkering_CancelledState(
+                                        itemBundle));
+
+                                return;
+                            }
+                        }
+                    }
+
+                    if (!itemBundle.TinkPlanApproved)
+                    {
+                        int craftsmanRanks =
+                            Globals.Core.CharacterFilter.GetCharProperty(
+                                (int)Augmentations.AuraCraftsman);
+
+                        bool hasCharmedSmith =
+                            Globals.Core.CharacterFilter.GetCharProperty(
+                                (int)Augmentations.CharmedSmith) == 1;
+
+                        var orderedSalvages =
+                            itemBundle.GetOrderedTinkeringSalvages();
+
+                        if (itemBundle.RequestedFinalTink.HasValue)
+                        {
+                            int currentTinks = itemBundle.GetTargetItem()
+                                .Values(
+                                    Decal.Adapter.Wrappers.LongValueKey
+                                        .NumberTimesTinkered);
+
+                            int remaining = Math.Max(
+                                0,
+                                itemBundle.RequestedFinalTink.Value - currentTinks);
+
+                            if (remaining == 0)
+                            {
+                                didFinish = true;
+
+                                _machine.ChangeState(
+                                    new BotTinkering_FinishedState(itemBundle));
+
+                                return;
+                            }
+
+                            if (orderedSalvages.Count > remaining)
+                            {
+                                orderedSalvages.RemoveRange(
+                                    remaining,
+                                    orderedSalvages.Count - remaining);
+                            }
+                        }
+
+                        TinkeringCalculator.BuildTinkPlan(
+                            itemBundle,
+                            orderedSalvages,
+                            craftsmanRanks,
+                            hasCharmedSmith);
+                        
+                        const double autoApproveThreshold = 99.99;
+
+                        bool safeToAutoApprove =
+                            Config.Tinkering.SkipMaxSuccessConfirmation.Value &&
+                            itemBundle.PlannedTinkOrder.Count > 0 &&
+                            itemBundle.OverallTinkChance >= autoApproveThreshold;
+
+                        if (safeToAutoApprove)
+                        {
+                            itemBundle.TinkPlanApproved = true;
+
+                            foreach (string line in TinkeringQuoteFormatter.BuildQuote(itemBundle))
+                            {
+                                ChatManager.Tell(
+                                    itemBundle.GetOwner(),
+                                    line);
+                            }
+
+                            ChatManager.Tell(
+                                itemBundle.GetOwner(),
+                                "The overall chance of success is " +
+                                TinkeringCalculator.FormatPercentage(
+                                    itemBundle.OverallTinkChance) +
+                                ". Proceeding automatically.");
+                        }
+                        else
+                        {
+                            didFinish = true;
+
+                            _machine.ChangeState(
+                                new BotTinkering_AwaitCommandState(itemBundle));
+
+                            return;
+                        }
+                    }
+
                     if (!hasDoneCrafting)
                     {
                         var source = CoreManager.Current.WorldFilter[useItem];
@@ -133,7 +256,7 @@ namespace DoThingsBot.FSM.States {
 
                             return;
                         }
-
+                        hasDoneCrafting = true;
                         CoreManager.Current.Actions.ApplyItem(useItem, targetItem);
                     }
                 }
@@ -165,42 +288,95 @@ namespace DoThingsBot.FSM.States {
 
                         var toolWo = CoreManager.Current.WorldFilter[useItem];
                         var targetWo = CoreManager.Current.WorldFilter[targetItem];
-
-                        if (toolWo != null && targetWo != null) {
-                            var toolName = Util.GetItemName(toolWo);
-                            var targetName = Util.GetItemName(targetWo);
-
-                            itemBundle.successChanceFullString = $"I have a {percent}% chance of using {toolName} on {targetName} (tink {itemBundle.tinkerCount + 1})";
+                        if (toolWo == null || toolWo.Id == 0 || targetWo == null || targetWo.Id == 0)
+                        {
+                            return;
                         }
+                        //if (toolWo != null && targetWo != null) {
+                        //    var toolName = Util.GetItemName(toolWo);
+                        //    var targetName = Util.GetItemName(targetWo);
 
-                        var maxSuccess = 33;
+                        //    itemBundle.successChanceFullString = $"I have a {percent}% chance of using {toolName} on {targetName} (tink {itemBundle.tinkerCount + 1})";
+                        //}
+                        bool hasCharmedSmith = Globals.Core.CharacterFilter.GetCharProperty((int)Augmentations.CharmedSmith) == 1;
+                        int craftsmanRanks = Globals.Core.CharacterFilter.GetCharProperty((int)Augmentations.AuraCraftsman);
+                        double currentChance = TinkeringCalculator.CalculateSuccessChance(
+                            targetWo,
+                            toolWo,
+                            targetWo.Values(Decal.Adapter.Wrappers.LongValueKey.NumberTimesTinkered),
+                            craftsmanRanks,
+                            hasCharmedSmith);
 
-                        if (Globals.Core.CharacterFilter.GetCharProperty((int)Augmentations.CharmedSmith) == 1) { maxSuccess = 38; };
+                        itemBundle.successChance = currentChance;
+                        itemBundle.successChanceFullString =
+                            $"I have a {TinkeringCalculator.FormatPercentage(currentChance)} " +
+                            $"chance of using {Util.GetItemName(toolWo)} " +
+                            $"on {Util.GetItemName(targetWo)} " +
+                            $"(tink {targetWo.Values(Decal.Adapter.Wrappers.LongValueKey.NumberTimesTinkered) + 1})";
 
+                        double approvedChance;
 
-                        if (toolWo.ObjectClass == ObjectClass.Salvage && percent >= 100) {
-                            didFinish = true;
-                            _machine.ChangeState(new BotTinkering_ConfirmedState(itemBundle));
-                        }
-                        else if (toolWo.ObjectClass == ObjectClass.Salvage && percent >= maxSuccess && itemBundle.GetImbueSalvages().Count == 1 && itemBundle.GetSalvages().Count == itemBundle.GetImbueSalvages().Count) {
-                            didFinish = true;
-                            _machine.ChangeState(new BotTinkering_ConfirmedState(itemBundle));
-                        }
-                        else if (Salvage.IsSalvageFP(toolWo) && itemBundle.tinkerCount == 9)
+                        bool canProceed =
+                            itemBundle.TinkPlanApproved &&
+                            itemBundle.PlannedTinkOrder.Count > 0 &&
+                            itemBundle.PlannedTinkOrder[0] == useItem &&
+                            itemBundle.PlannedTinkChances.TryGetValue(
+                                useItem, out approvedChance) &&
+                            currentChance >= approvedChance;
+                        
+                        if (canProceed)
                         {
                             didFinish = true;
-                            _machine.ChangeState(new BotTinkering_ConfirmedState(itemBundle));
+
+                            Util.WriteToDebugLog(
+                                $"TinkPlan: Approved tink. Chance: {currentChance:F4}%");
+
+                            _machine.ChangeState(
+                                new BotTinkering_ConfirmedState(itemBundle));
                         }
-                        else if (Salvage.IsSalvageFP(toolWo) && itemBundle.tinkerCount < 9)
+                        else
                         {
                             didFinish = true;
-                            ChatManager.Tell(itemBundle.GetOwner(), "You have given me foolproof salvage. Typically this is only applied as the last tink.");
-                            _machine.ChangeState(new BotTinkering_AwaitCommandState(itemBundle));
+
+                            if (itemBundle.TinkPlanApproved)
+                            {
+                                ChatManager.Tell(
+                                    itemBundle.GetOwner(),
+                                    "The previously approved tinkering plan has changed. " +
+                                    "I need to recalculate your chances.");
+                            }
+
+                            itemBundle.TinkPlanApproved = false;
+
+                            PostMessageTools.ClickNo();
+
+                            _machine.ChangeState(
+                                new BotTinkering_TrySuccessState(itemBundle));
                         }
-                        else {
-                            didFinish = true;
-                            _machine.ChangeState(new BotTinkering_AwaitCommandState(itemBundle));
-                        }
+
+                        //if (toolWo.ObjectClass == ObjectClass.Salvage && percent >= 100) {
+                        //    didFinish = true;
+                        //    _machine.ChangeState(new BotTinkering_ConfirmedState(itemBundle));
+                        //}
+                        //else if (toolWo.ObjectClass == ObjectClass.Salvage && percent >= maxSuccess && itemBundle.GetImbueSalvages().Count == 1 && itemBundle.GetSalvages().Count == itemBundle.GetImbueSalvages().Count) {
+                        //    didFinish = true;
+                        //    _machine.ChangeState(new BotTinkering_ConfirmedState(itemBundle));
+                        //}
+                        //else if (Salvage.IsSalvageFP(toolWo) && itemBundle.tinkerCount == 9)
+                        //{
+                        //    didFinish = true;
+                        //    _machine.ChangeState(new BotTinkering_ConfirmedState(itemBundle));
+                        //}
+                        //else if (Salvage.IsSalvageFP(toolWo) && itemBundle.tinkerCount < 9)
+                        //{
+                        //    didFinish = true;
+                        //    ChatManager.Tell(itemBundle.GetOwner(), "You have given me foolproof salvage. Typically this is only applied as the last tink.");
+                        //    _machine.ChangeState(new BotTinkering_AwaitCommandState(itemBundle));
+                        //}
+                        //else {
+                        //    didFinish = true;
+                        //    _machine.ChangeState(new BotTinkering_AwaitCommandState(itemBundle));
+                        //}
                     }
                 }
             }
