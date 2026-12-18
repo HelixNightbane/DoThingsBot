@@ -78,7 +78,7 @@ namespace DoThingsBot.Filter {
                 }
                 if (scheduler.LoginRequested) {
                     if (now-loginRequestedAt > TimeSpan.FromSeconds(30)) { FilterLog.Write("Login attempt timed out."); ClearRelogRequest(); return; }
-                    if (waitingToEnter && atCharacterSelection && !loggedIn && now-selectionClickAt >= TimeSpan.FromMilliseconds(500)) { waitingToEnter = false; MouseHelper.Click(Core.Decal.Hwnd, 0x015C, 0x0185); }
+                    if (waitingToEnter && atCharacterSelection && !loggedIn && now-selectionClickAt >= TimeSpan.FromMilliseconds(2000)) { waitingToEnter = false; MouseHelper.Click(Core.Decal.Hwnd, 0x015C, 0x0185); }
                     return;
                 }
                 if (loggedIn || !atCharacterSelection) {
