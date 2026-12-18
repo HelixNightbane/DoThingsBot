@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using Decal.Adapter;
 using DoThingsBot.Filter;
+using Decal.Adapter.Wrappers;
+using DoThingsBot.Lib;
 
 namespace DoThingsBot.Accounts
 {
     public static class AccountProfileManager
     {
-        public static AccountProfile Current
-        { get; private set; }
+        public static AccountProfile Current { get; private set; }
+        public static event Action ComponentSnapshotUpdated;
 
         public static AccountProfile Refresh()
         {
@@ -267,5 +269,300 @@ namespace DoThingsBot.Accounts
 
             return character;
         }
+
+        public static CharacterComponentSnapshot CaptureCurrentComponents()
+        {
+            var account = Current;
+
+            if (account == null)
+            {
+                throw new InvalidOperationException(
+                    "No account profile available.");
+            }
+
+            var cf = CoreManager.Current.CharacterFilter;
+
+            if (cf.LoginStatus != 3)
+            {
+                throw new InvalidOperationException(
+                    "Character is not fully logged in.");
+            }
+
+            string characterName = cf.Name;
+            string server = cf.Server;
+
+            if (!string.Equals(
+                account.Server,
+                server,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Account server does not match current server.");
+            }
+
+            if (!account.Characters.Any(c =>
+                c.IsPresent &&
+                string.Equals(
+                    c.Name,
+                    characterName,
+                    StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException(
+                    "Current character is not in the account roster.");
+            }
+
+            var snapshot = new CharacterComponentSnapshot();
+
+            var components = ComponentManager.trackedComponents
+                .ToDictionary(
+                    c => c.Name,
+                    c => new ComponentInventoryEntry
+                    {
+                        Name = c.Name,
+                        Count = 0,
+                        LowWarning = c.LowWarningAmount()
+                    },
+                    StringComparer.OrdinalIgnoreCase);
+
+            // Scan the inventory once for all tracked components.
+            var inventory = CoreManager.Current.WorldFilter.GetInventory();
+
+            int objectsScanned = 0;
+
+            try
+            {
+                foreach (var item in inventory)
+                {
+                    if (item == null || item.Id == 0)
+                        continue;
+
+                    objectsScanned++;
+
+                    if (string.IsNullOrEmpty(item.Name))
+                        continue;
+
+                    if (components.TryGetValue(
+                        item.Name,
+                        out var component))
+                    {
+                        component.Count +=
+                            item.Values(LongValueKey.StackCount, 1);
+                    }
+                }
+            }
+            finally
+            {
+                inventory.Dispose();
+            }
+
+            // Avoid overwriting a valid snapshot with an
+            // apparently empty or unloaded inventory.
+            if (objectsScanned == 0)
+            {
+                throw new InvalidOperationException(
+                    "Inventory is empty or not loaded.");
+            }
+
+            snapshot.Components =
+                ComponentManager.trackedComponents
+                    .Select(c => components[c.Name])
+                    .ToList();
+
+            snapshot.CapturedAtUtc = DateTime.UtcNow;
+
+            CharacterSkillSnapshot skillSnapshot = null;
+
+            try
+            {
+                skillSnapshot = ReadCurrentSkills();
+            }
+            catch (Exception ex)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountSkills] Scan failed: " + ex.Message);
+            }
+
+            CharacterSupplySnapshot supplySnapshot = null;
+
+            try
+            {
+                supplySnapshot = CharacterSupplySnapshot.Capture();
+            }
+            catch (Exception ex)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountSupplies] Scan failed: " + ex.Message);
+            }
+
+            Update(profile =>
+            {
+                if (profile.AccountId != account.AccountId ||
+                    !string.Equals(
+                        profile.Server,
+                        server,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        "Account changed during component scan.");
+                }
+
+                var character = profile.Characters
+                    .FirstOrDefault(c =>
+                        c.IsPresent &&
+                        string.Equals(
+                            c.Name,
+                            characterName,
+                            StringComparison.OrdinalIgnoreCase));
+
+                if (character == null)
+                {
+                    throw new InvalidOperationException(
+                        "Unable to find current character profile.");
+                }
+
+                character.ComponentSnapshot = snapshot;
+
+                if (skillSnapshot != null)
+                {
+                    character.SkillSnapshot = skillSnapshot;
+                }
+
+                if (supplySnapshot != null)
+                {
+                    character.SupplySnapshot = supplySnapshot;
+                }
+            });
+
+            Util.WriteToDebugLog(
+                $"[AccountInventory] Scanned {characterName}. " +
+                $"Objects scanned: {objectsScanned}");
+
+            try
+            {
+                ComponentSnapshotUpdated?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountInventory] UI refresh failed: " +
+                    ex.Message);
+            }
+
+            return snapshot;
+        }
+
+
+        private static CharacterSkillSnapshot ReadCurrentSkills()
+        {
+            var cf = CoreManager.Current.CharacterFilter;
+
+            var snapshot = new CharacterSkillSnapshot();
+
+            try
+            {
+                snapshot.CraftsmanRanks = cf.GetCharProperty(
+                    (int)Augmentations.AuraCraftsman);
+            }
+            catch (Exception ex)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountSkills] Craftsman unavailable: " +
+                    ex.Message);
+            }
+
+            try
+            {
+                snapshot.HasCharmedSmith = cf.GetCharProperty(
+                    (int)Augmentations.CharmedSmith) == 1;
+            }
+            catch (Exception ex)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountSkills] Charmed Smith unavailable: " +
+                    ex.Message);
+            }
+
+            var trackedSkills = new[]
+            {
+                CharFilterSkillType.ArmorTinkering,
+                CharFilterSkillType.WeaponTinkering,
+                CharFilterSkillType.MagicItemTinkering,
+                CharFilterSkillType.ItemTinkering,
+
+                CharFilterSkillType.Alchemy,
+                CharFilterSkillType.Cooking,
+                CharFilterSkillType.Fletching,
+                CharFilterSkillType.Salvaging,
+
+                CharFilterSkillType.CreatureEnchantment,
+                CharFilterSkillType.ItemEnchantment,
+                CharFilterSkillType.LifeMagic,
+                CharFilterSkillType.WarMagic,
+                CharFilterSkillType.VoidMagic,
+                CharFilterSkillType.ManaConversion,
+                CharFilterSkillType.ArcaneLore
+            };
+
+            int successful = 0;
+
+            foreach (var type in trackedSkills)
+            {
+                var entry = new CharacterSkillEntry
+                {
+                    SkillKey = type.ToString(),
+                    Name = type.ToString(),
+                    Training = "Unknown",
+                    Known = false
+                };
+
+                try
+                {
+                    var skill = cf.Skills[type];
+
+                    if (skill != null && skill.Known)
+                    {
+                        entry.Name = skill.Name;
+                        entry.Training = skill.Training.ToString();
+
+                        entry.BaseSkill =
+                            Convert.ToInt32(skill.Base);
+
+                        entry.EffectiveSkill =
+                            cf.EffectiveSkill[type];
+
+                        entry.Known = true;
+
+                        successful++;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    entry.Known = false;
+                    entry.Training = "Unknown";
+
+                    Util.WriteToDebugLog(
+                        $"[AccountSkills] {type} unavailable: " +
+                        ex.Message);
+                }
+
+                snapshot.Skills.Add(entry);
+            }
+
+            if (successful == 0)
+            {
+                throw new InvalidOperationException(
+                    "No skill values could be read.");
+            }
+
+            snapshot.CapturedAtUtc = DateTime.UtcNow;
+
+            Util.WriteToDebugLog(
+                $"[AccountSkills] Read {successful}/" +
+                $"{trackedSkills.Length} skills successfully.");
+
+            return snapshot;
+        }
+
+
     }
 }

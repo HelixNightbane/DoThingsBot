@@ -16,6 +16,9 @@ namespace DoThingsBot.Accounts
         public bool IsPresent { get; set; }
 
         public DateTime LastSeenUtc { get; set; }
+        public CharacterComponentSnapshot ComponentSnapshot { get; set; }
+        public CharacterSkillSnapshot SkillSnapshot { get; set; }
+        public CharacterSupplySnapshot SupplySnapshot { get; set; }
 
         public bool HasService(BotService service)
         {

@@ -2,6 +2,7 @@
 using Decal.Adapter.Wrappers;
 using System;
 using System.Collections.Generic;
+using DoThingsBot.Lib;
 using VirindiViewService.Controls;
 
 namespace DoThingsBot.Views.Pages {
@@ -9,6 +10,9 @@ namespace DoThingsBot.Views.Pages {
         HudButton UIEquipmentBrillAddSelected { get; set; }
         HudButton UIEquipmentBrillAddEquipped { get; set; }
         HudList UIEquipmentBrillList { get; set; }
+        private HudButton setFocus;
+        private HudButton clearFocus;
+        private HudStaticText focusValue;
 
         public EquipmentBrillPage(MainView mainView) {
             try {
@@ -47,7 +51,16 @@ namespace DoThingsBot.Views.Pages {
                     }
                     catch (Exception ex) { Util.LogException(ex); }
                 };
+                setFocus = (HudButton)mainView.view["UIEquipmentBrillSetFocus"];
 
+                clearFocus = (HudButton)mainView.view["UIEquipmentBrillClearFocus"];
+
+                focusValue = (HudStaticText)mainView.view["UIEquipmentBrillFocusValue"];
+
+                setFocus.Hit += SetFocus_Hit;
+                clearFocus.Hit += ClearFocus_Hit;
+
+                RefreshFocus();
                 RefreshBrillEquipmentList();
             }
             catch (Exception ex) { Util.LogException(ex); }
@@ -83,6 +96,112 @@ namespace DoThingsBot.Views.Pages {
             catch (Exception ex) { Util.LogException(ex); }
         }
 
+        private void SetFocus_Hit(object sender, EventArgs e)
+        {
+            try
+            {
+                int id = Globals.Core.Actions.CurrentSelection;
+
+                if (!BrillianceFocus.IsInInventory(id))
+                {
+                    Util.WriteToChat(
+                        "[DTB] Select a Brilliance orb from your inventory.");
+
+                    return;
+                }
+
+                var item = Globals.Core.WorldFilter[id];
+
+                if (item == null ||
+                    item.ObjectClass != ObjectClass.WandStaffOrb)
+                {
+                    Util.WriteToChat(
+                        "[DTB] Selected item is not a wand, staff or orb.");
+
+                    return;
+                }
+
+                int previousId =
+                    Config.Equipment.BrillianceFocusItemId.Value;
+
+                var equipment = new List<int>(
+                    Config.Equipment.BrillEquipmentIds.Value);
+
+                // Only one casting implement can be equipped.
+                // Remove other orbs from this equipment profile.
+                equipment.RemoveAll(otherId =>
+                {
+                    if (otherId == id)
+                        return false;
+
+                    if (previousId != 0 && otherId == previousId)
+                        return true;
+
+                    var other = Globals.Core.WorldFilter[otherId];
+
+                    return other != null &&
+                           other.ObjectClass == ObjectClass.WandStaffOrb;
+                });
+
+                if (!equipment.Contains(id))
+                    equipment.Add(id);
+
+                Config.Equipment.BrillEquipmentIds.Value = equipment;
+
+                Config.Equipment.BrillianceFocusItemId.Value = id;
+
+                RefreshFocus();
+
+                Globals.DoThingsBot?.RequestComponentSnapshot();
+
+                Util.WriteToChat(
+                    "[DTB] Brilliance caster assigned: " +
+                    item.Name);
+            }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+            }
+        }
+
+        private void ClearFocus_Hit(object sender, EventArgs e)
+        {
+            Config.Equipment.BrillianceFocusItemId.Value = 0;
+
+            RefreshFocus();
+
+            Globals.DoThingsBot?.RequestComponentSnapshot();
+        }
+
+        private void RefreshFocus()
+        {
+            int id = Config.Equipment.BrillianceFocusItemId.Value;
+
+            if (id == 0)
+            {
+                focusValue.Text = "Automatic (legacy name)";
+                return;
+            }
+
+            var item = Globals.Core.WorldFilter[id];
+
+            if (item == null ||
+                item.Id == 0 ||
+                !BrillianceFocus.IsInInventory(id))
+            {
+                focusValue.Text = $"Missing item: 0x{id:X8}";
+                return;
+            }
+
+            focusValue.Text = Util.GetObjectName(id);
+
+            if (!Config.Equipment.BrillEquipmentIds.Value.Contains(id))
+            {
+                focusValue.Text += " (Not in equipment profile)";
+            }
+        }
+
+
         private void UIEquipmentBrillList_Click(object sender, int row, int col) {
             try {
                 var newList = Config.Equipment.BrillEquipmentIds.Value;
@@ -110,6 +229,9 @@ namespace DoThingsBot.Views.Pages {
                 if (!disposed) {
                     if (disposing) {
                         UIEquipmentBrillList.Click -= new HudList.delClickedControl(UIEquipmentBrillList_Click);
+                        if (setFocus != null) setFocus.Hit -= SetFocus_Hit;
+
+                        if (clearFocus != null) clearFocus.Hit -= ClearFocus_Hit;
                     }
 
                     disposed = true;

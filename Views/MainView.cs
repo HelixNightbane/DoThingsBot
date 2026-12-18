@@ -32,6 +32,9 @@ namespace DoThingsBot.Views {
         public InfinitesPage infinitesPage;
         public StockPage stockPage;
         public NavPage navPage;
+        public CharactersPage charactersPage;
+        public InventoryPage inventoryPage;
+        public SkillsPage skillsPage;
 
         public MainView() {
             try {
@@ -63,6 +66,9 @@ namespace DoThingsBot.Views {
                 infinitesPage = new InfinitesPage(this);
                 stockPage = new StockPage(this);
                 navPage = new NavPage(this);
+                charactersPage = new CharactersPage(this);
+                inventoryPage = new InventoryPage(this);
+                skillsPage = new SkillsPage(this);
             }
             catch (Exception ex) { Util.LogException(ex); }
         }
@@ -83,6 +89,9 @@ namespace DoThingsBot.Views {
             if (!disposed) {
                 if (disposing) {
                     // children
+                    if (skillsPage != null) skillsPage.Dispose();
+                    if (inventoryPage != null) inventoryPage.Dispose();
+                    if (charactersPage != null) charactersPage.Dispose();
                     if (navPage != null) navPage.Dispose();
                     if (portalsPage != null) portalsPage.Dispose();
                     if (logsGiftsPage != null) logsGiftsPage.Dispose();

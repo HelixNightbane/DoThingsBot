@@ -321,6 +321,7 @@ namespace DoThingsBot {
             public static Setting<List<int>> ItemTinkerEquipmentIds;
             public static Setting<List<int>> CraftEquipmentIds;
             public static Setting<List<int>> BrillEquipmentIds;
+            public static Setting<int> BrillianceFocusItemId;
 
             static Equipment() {
                 try {
@@ -338,6 +339,7 @@ namespace DoThingsBot {
                 ItemTinkerEquipmentIds = new Setting<List<int>>("Config/Equipment/ItemTinkering/Item", "These item ids will be equipped when you are item tinkering. (everything else will be unequipped)", new List<int>());
                 CraftEquipmentIds = new Setting<List<int>>("Config/Equipment/Crafting/Item", "These item ids will be equipped when you are crafting. (everything else will be unequipped)", new List<int>());
                 BrillEquipmentIds = new Setting<List<int>>("Config/Equipment/Brill/Item", "These item ids will be equipped when you are casting Brilliance. (everything else will be unequipped)", new List<int>());
+                BrillianceFocusItemId = new Setting<int>("Config/Equipment/Brill/FocusItemId","The item used to cast Brilliance. 0 uses legacy name detection.",0);
             }
         }
 

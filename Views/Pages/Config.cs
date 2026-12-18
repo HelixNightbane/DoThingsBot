@@ -12,7 +12,7 @@ namespace DoThingsBot.Views.Pages {
         HudCheckBox UIRespondToUnknownCommands { get; set; }
         HudButton UIManageBotSpellProfiles { get; set; }
         HudCheckBox UIFastCastSelfBuffs { get; set; }
-        HudFixedLayout UIConfigTabLayout;
+        HudFixedLayout UIComponentsTabLayout;
         HudTextBox UIDangerousMonsterLogoffDistance { get; set; }
         HudCheckBox UIEnableResetCommand { get; set; }
 
@@ -22,7 +22,7 @@ namespace DoThingsBot.Views.Pages {
             try {
                 this.mainView = mainView;
 
-                UIConfigTabLayout = (HudFixedLayout)mainView.view["UIConfigTabLayout"];
+                UIComponentsTabLayout = (HudFixedLayout)mainView.view["UIComponentsTabLayout"];
 
                 UIManageBotSpellProfiles = (HudButton)mainView.view["UIManageBotSpellProfiles"];
                 UIDefaultHeading = mainView.view != null ? (HudTextBox)mainView.view["UIDefaultHeading"] : new HudTextBox();
@@ -119,11 +119,11 @@ namespace DoThingsBot.Views.Pages {
             HudPictureBox icon = new HudPictureBox();
             icon.Image = new VirindiViewService.ACImage(trackedComponent.Icon);
             icon.Visible = true;
-            UIConfigTabLayout.AddControl(icon, new System.Drawing.Rectangle(col * rowWidth, 120 + (row * rowHeight), rowHeight, rowHeight));
+            UIComponentsTabLayout.AddControl(icon, new System.Drawing.Rectangle(col * rowWidth, 32 + (row * rowHeight), rowHeight, rowHeight));
 
             HudTextBox text = new HudTextBox();
             text.Text = trackedComponent.LowWarningAmount().ToString();
-            UIConfigTabLayout.AddControl(text, new System.Drawing.Rectangle((col * rowWidth) + rowHeight, 120 + (row * rowHeight) + 1, 35, rowHeight - 2));
+            UIComponentsTabLayout.AddControl(text, new System.Drawing.Rectangle((col * rowWidth) + rowHeight, 33 + (row * rowHeight) + 1, 35, rowHeight - 2));
 
             text.LostFocus += (s, e) => {
                 int value = Config.Bot.GetComponentLowWarningLevel(trackedComponent.ConfigKey);
@@ -139,7 +139,7 @@ namespace DoThingsBot.Views.Pages {
 
             HudStaticText label = new HudStaticText();
             label.Text = trackedComponent.Name.Replace(" Taper", "").Replace(" Scarab", "");
-            UIConfigTabLayout.AddControl(label, new System.Drawing.Rectangle((col * rowWidth) + rowHeight + 38, 120 + (row * rowHeight) + 2, 70, rowHeight));
+            UIComponentsTabLayout.AddControl(label, new System.Drawing.Rectangle((col * rowWidth) + rowHeight + 38, 32 + (row * rowHeight) + 2, 70, rowHeight));
         }
 
         private bool disposed;

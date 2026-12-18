@@ -34,6 +34,9 @@ namespace DoThingsBot.FSM.States {
         }
 
         public void Enter(Machine machine) {
+
+            Globals.DoThingsBot.RequestComponentSnapshot();
+
             if (ComponentManager.IsLowOnComps() && Config.Bot.AnnounceLowComponentsAfterJob.Value) {
                 ChatManager.AddSpamToChatBox("/s " + ComponentManager.LowComponentAnnouncement());
             }

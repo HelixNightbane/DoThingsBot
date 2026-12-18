@@ -2,281 +2,574 @@
 <view icon="5000" title="DoThingsBot" width="600" height="300">
   <control progid="DecalControls.Notebook" name="mainTabView">
     <page label="Main">
-      <control progid="DecalControls.FixedLayout" clipped="">
-        <control progid="DecalControls.Checkbox" name="UIBotEnabled" left="8" top="8" width="140" height="20" text="Bot Enabled"/>
-        <control progid="DecalControls.Checkbox" name="UIBotBuffBotEnabled" left="16" top="28" width="140" height="20" text="Enable Buff Bot"/>
-        <control progid="DecalControls.Checkbox" name="UIBotCraftBotEnabled" left="16" top="48" width="140" height="20" text="Enable Craft Bot"/>
-        <control progid="DecalControls.Checkbox" name="UIBotPortalsEnabled" left="16" top="68" width="140" height="20" text="Enable Portal Bot"/>
-        <control progid="DecalControls.Checkbox" name="UIBotTinkerBotEnabled" left="175" top="28" width="140" height="20" text="Enable Tinker Bot"/>
-		<control progid="DecalControls.Checkbox" name="UIBotBrillBotEnabled" left="175" top="48" width="140" height="20" text="Enable Brilliance Bot"/>
-   	  <control progid="DecalControls.Checkbox" name="UIBotStockEnabled" left="175" top="68" width="140" height="20" text="Enable Stock Bot"/>
-        
-        <control progid="DecalControls.StaticText" name="UIImportantHeading" left="95" top="130" width="345" height="20" text="!!! IMPORTANT PLEASE READ !!!" fontstyle="bold"/>
-        <control progid="DecalControls.StaticText" name="UIImportantTextACWindow" left="30" top="150" width="295" height="40" text="The AC window CANNOT be minimized, but window focus is not required."/>
-
-        <control progid="DecalControls.StaticText" name="UIImportantTextIssues" left="14" top="190" width="345" height="20" text="If you encounter an issue please report it on the github page."/>
-        <control progid="DecalControls.StaticText" name="UIGitlabLink" left="65" top="210" width="345" height="20" text="https://github.com/HelixNightbane/DoThingsBot"/>
+      <control progid="DecalControls.Notebook" name="dashboardTabView">
+        <page label="Dashboard">
+          <control progid="DecalControls.FixedLayout" clipped="">
+            <control progid="DecalControls.Checkbox" name="UIBotEnabled" left="8" top="8" width="140" height="20" text="Bot Enabled" />
+            <control progid="DecalControls.Checkbox" name="UIBotBuffBotEnabled" left="16" top="28" width="140" height="20" text="Enable Buff Bot" />
+            <control progid="DecalControls.Checkbox" name="UIBotCraftBotEnabled" left="16" top="48" width="140" height="20" text="Enable Craft Bot" />
+            <control progid="DecalControls.Checkbox" name="UIBotPortalsEnabled" left="16" top="68" width="140" height="20" text="Enable Portal Bot" />
+            <control progid="DecalControls.Checkbox" name="UIBotTinkerBotEnabled" left="175" top="28" width="140" height="20" text="Enable Tinker Bot" />
+            <control progid="DecalControls.Checkbox" name="UIBotBrillBotEnabled" left="175" top="48" width="140" height="20" text="Enable Brilliance Bot" />
+            <control progid="DecalControls.Checkbox" name="UIBotStockEnabled" left="175" top="68" width="140" height="20" text="Enable Stock Bot" />
+            <control progid="DecalControls.StaticText" name="UIImportantHeading" left="95" top="130" width="345" height="20" text="!!! IMPORTANT PLEASE READ !!!" fontstyle="bold" />
+            <control progid="DecalControls.StaticText" name="UIImportantTextACWindow" left="30" top="150" width="295" height="40" text="The AC window CANNOT be minimized, but window focus is not required." />
+            <control progid="DecalControls.StaticText" name="UIImportantTextIssues" left="14" top="190" width="345" height="20" text="If you encounter an issue please report it on the github page." />
+            <control progid="DecalControls.StaticText" name="UIGitlabLink" left="65" top="210" width="345" height="20" text="https://github.com/HelixNightbane/DoThingsBot" />
+          </control>
+        </page>
       </control>
+    </page>
+    <page label="Characters">
+      <control progid="DecalControls.Notebook" name="charactersTabView">
+        <page label="Services">
+
+			<control progid="DecalControls.FixedLayout"
+					 name="UICharacterServicesLayout" clipped="">
+
+				<control progid="DecalControls.StaticText"
+						 name="UICharacterAccountName"
+						 left="8" top="5" width="280" height="20"
+						 text="Account:" fontstyle="bold"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UIAccountMultiCharacterEnabled"
+						 left="300" top="5" width="260" height="20"
+						 text="Enable multi-character mode"/>
+
+				<control progid="DecalControls.StaticText"
+						 name="UICharacterRosterHeader"
+						 left="8" top="28" width="220" height="18"
+						 text="Characters" fontstyle="bold"/>
+
+				<control progid="DecalControls.List"
+						 name="UICharacterRosterList"
+						 left="8" top="48" width="232" height="169">
+					<column progid="DecalControls.TextColumn"
+							name="UICharacterRosterMarker" fixedwidth="20"/>
+					<column progid="DecalControls.TextColumn"
+							name="UICharacterRosterName" fixedwidth="140"/>
+					<column progid="DecalControls.TextColumn"
+							name="UICharacterRosterState" fixedwidth="58"/>
+				</control>
+
+				<control progid="DecalControls.StaticText"
+						 name="UICharacterRosterLegend"
+						 left="8" top="219" width="235" height="16"
+						 text="* Current    &gt; Selected"/>
+
+				<control progid="DecalControls.StaticText"
+						 name="UISelectedCharacterName"
+						 left="250" top="28" width="330" height="20"
+						 text="Select a character" fontstyle="bold"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterEnabled"
+						 left="250" top="48" width="300" height="20"
+						 text="Enable character"/>
+
+				<control progid="DecalControls.StaticText"
+						 name="UIExclusiveServicesHeader"
+						 left="250" top="70" width="330" height="18"
+						 text="One character per account" fontstyle="bold"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterReceptionist"
+						 left="250" top="88" width="155" height="18"
+						 text="Receptionist"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterTinkering"
+						 left="410" top="88" width="155" height="18"
+						 text="Tinkering"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterAlchemy"
+						 left="250" top="107" width="155" height="18"
+						 text="Alchemy"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterCooking"
+						 left="410" top="107" width="155" height="18"
+						 text="Cooking"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterFletching"
+						 left="250" top="126" width="155" height="18"
+						 text="Fletching"/>
+
+				<control progid="DecalControls.StaticText"
+						 name="UIMultipleServicesHeader"
+						 left="250" top="146" width="330" height="18"
+						 text="Multiple characters allowed" fontstyle="bold"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterPortals"
+						 left="250" top="164" width="155" height="18"
+						 text="Portals"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterBuffing"
+						 left="410" top="164" width="155" height="18"
+						 text="Buffing"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterBrilliance"
+						 left="250" top="182" width="155" height="18"
+						 text="Brilliance"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterStock"
+						 left="410" top="182" width="155" height="18"
+						 text="Stock (secondary)"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterInfiniteRations"
+						 left="250" top="200" width="155" height="18"
+						 text="Infinite Rations"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterInfiniteLeather"
+						 left="410" top="200" width="155" height="18"
+						 text="Infinite Leather"/>
+
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterInfiniteDye"
+						 left="250" top="218" width="155" height="18"
+						 text="Infinite Dye"/>
+
+				<control progid="DecalControls.StaticText"
+						 name="UICharacterStatus"
+						 left="8" top="240" width="560" height="18"
+						 text=""/>
+
+			</control>
+
+		</page>
+
+		  <page label="Skills">
+			  <control progid="DecalControls.FixedLayout" clipped="">
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISkillsRosterHeader"
+						   left="8" top="8" width="232" height="20"
+						   text="Characters" fontstyle="bold"/>
+
+				  <control progid="DecalControls.List"
+						   name="UISkillsRosterList"
+						   left="8" top="30" width="232" height="180">
+					  <column progid="DecalControls.TextColumn"
+							  name="UISkillsRosterMarker" fixedwidth="15"/>
+					  <column progid="DecalControls.TextColumn"
+							  name="UISkillsRosterName" fixedwidth="145"/>
+					  <column progid="DecalControls.TextColumn"
+							  name="UISkillsRosterState" fixedwidth="60"/>
+				  </control>
+
+				  <control progid="DecalControls.PushButton"
+						   name="UISkillsScanCurrent"
+						   left="8" top="218" width="232" height="20"
+						   text="Refresh Current Character"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISkillsSelectedCharacter"
+						   left="250" top="8" width="330" height="20"
+						   text="Select a character" fontstyle="bold"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISkillsLastScan"
+						   left="250" top="28" width="330" height="18"
+						   text="Never scanned"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISkillsNameHeader"
+						   left="254" top="50" width="130" height="18"
+						   text="Skill"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISkillsTrainingHeader"
+						   left="384" top="50" width="74" height="18"
+						   text="Training"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISkillsBaseHeader"
+						   left="458" top="50" width="48" height="18"
+						   text="Base"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISkillsEffectiveHeader"
+						   left="506" top="50" width="60" height="18"
+						   text="Effective"/>
+
+				  <control progid="DecalControls.List"
+						   name="UISkillsList"
+						   left="250" top="70" width="326" height="145">
+					  <column progid="DecalControls.TextColumn"
+							  name="UISkillsNameCol" fixedwidth="130"/>
+					  <column progid="DecalControls.TextColumn"
+							  name="UISkillsTrainingCol" fixedwidth="74"/>
+					  <column progid="DecalControls.TextColumn"
+							  name="UISkillsBaseCol" fixedwidth="48"/>
+					  <column progid="DecalControls.TextColumn"
+							  name="UISkillsEffectiveCol" fixedwidth="60"/>
+				  </control>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISkillsAugmentations"
+						   left="250" top="218" width="330" height="20"
+						   text=""/>
+
+			  </control>
+		  </page>
+
+		  <page label="Inventory">
+			  <control progid="DecalControls.FixedLayout" clipped="">
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIInventoryRosterHeader"
+						   left="8" top="8" width="232" height="20"
+						   text="Characters" fontstyle="bold"/>
+
+				  <control progid="DecalControls.List"
+						   name="UIInventoryRosterList"
+						   left="8" top="30" width="232" height="180">
+					  <column progid="DecalControls.TextColumn"
+							  name="UIInventoryRosterMarker" fixedwidth="15"/>
+					  <column progid="DecalControls.TextColumn"
+							  name="UIInventoryRosterName" fixedwidth="145"/>
+					  <column progid="DecalControls.TextColumn"
+							  name="UIInventoryRosterState" fixedwidth="60"/>
+				  </control>
+
+				  <control progid="DecalControls.PushButton"
+						   name="UIInventoryScanCurrent"
+						   left="8" top="218" width="232" height="20"
+						   text="Scan Current Character"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIInventorySelectedCharacter"
+						   left="250" top="8" width="170" height="20"
+						   text="Select a character" fontstyle="bold"/>
+
+				  <control progid="DecalControls.Choice"
+                            name="UIInventoryCategory"
+                            left="430" top="8"
+                            width="146" height="19"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIInventoryLastScan"
+						   left="250" top="28" width="330" height="18"
+						   text="Never scanned"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIInventoryComponentLabel"
+						   left="254" top="50" width="120" height="18"
+						   text="Component" fontstyle="bold"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIInventoryCountLabel"
+						   left="374" top="50" width="60" height="18"
+						   text="Count" fontstyle="bold"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIInventoryWarningLabel"
+						   left="434" top="50" width="62" height="18"
+						   text="Warn At" fontstyle="bold"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIInventoryStatusLabel"
+						   left="496" top="50" width="70" height="18"
+						   text="Status" fontstyle="bold"/>
+
+				  <control progid="DecalControls.List"
+						   name="UIInventoryComponentsList"
+						   left="250" top="70" width="326" height="168">
+					  <column progid="DecalControls.TextColumn"
+							  name="UIInventoryComponentNameCol" fixedwidth="120"/>
+					  <column progid="DecalControls.TextColumn"
+							  name="UIInventoryComponentCountCol" fixedwidth="60"/>
+					  <column progid="DecalControls.TextColumn"
+							  name="UIInventoryComponentWarningCol" fixedwidth="62"/>
+					  <column progid="DecalControls.TextColumn"
+							  name="UIInventoryComponentStatusCol" fixedwidth="62"/>
+				  </control>
+
+			  </control>
+		  </page>
+	  </control>
     </page>
     <page label="Equipment">
       <control progid="DecalControls.Notebook" name="equipmentTabView">
         <page label="Idle">
           <control progid="DecalControls.FixedLayout" clipped="">
             <control progid="DecalControls.List" name="UIEquipmentIdleList" top="5" width="350" height="165">
-              <column progid="DecalControls.IconColumn" name="UIEquipmentIdleIconCol" fixedwidth="15"/>
-              <column progid="DecalControls.TextColumn" name="UIEquipmentIdleNameCol" fixedwidth="340"/>
-              <column progid="DecalControls.TextColumn" name="UIEquipmentIdleIdCol" fixedwidth="10"/>
+              <column progid="DecalControls.IconColumn" name="UIEquipmentIdleIconCol" fixedwidth="15" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentIdleNameCol" fixedwidth="340" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentIdleIdCol" fixedwidth="10" />
             </control>
-            
-            <control progid="DecalControls.StaticText" name="UIEquipmentIdleRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove."/>
-            <control progid="DecalControls.PushButton" name="UIEquipmentIdleAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold"/>
-            <control progid="DecalControls.PushButton" name="UIEquipmentIdleAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold"/>
+            <control progid="DecalControls.StaticText" name="UIEquipmentIdleRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove." />
+            <control progid="DecalControls.PushButton" name="UIEquipmentIdleAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UIEquipmentIdleAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold" />
           </control>
         </page>
         <page label="Buffing">
           <control progid="DecalControls.FixedLayout" clipped="">
             <control progid="DecalControls.List" name="UIEquipmentBuffingList" top="5" width="350" height="165">
-              <column progid="DecalControls.IconColumn" name="UIEquipmentBuffingIconCol" fixedwidth="15"/>
-              <column progid="DecalControls.TextColumn" name="UIEquipmentBuffingNameCol" fixedwidth="330"/>
-              <column progid="DecalControls.TextColumn" name="UIEquipmentBuffingIdCol" fixedwidth="10"/>
+              <column progid="DecalControls.IconColumn" name="UIEquipmentBuffingIconCol" fixedwidth="15" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentBuffingNameCol" fixedwidth="330" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentBuffingIdCol" fixedwidth="10" />
             </control>
-            
-            <control progid="DecalControls.StaticText" name="UIEquipmentBuffingRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove."/>
-            <control progid="DecalControls.PushButton" name="UIEquipmentBuffingAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold"/>
-            <control progid="DecalControls.PushButton" name="UIEquipmentBuffingAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold"/>
+            <control progid="DecalControls.StaticText" name="UIEquipmentBuffingRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove." />
+            <control progid="DecalControls.PushButton" name="UIEquipmentBuffingAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UIEquipmentBuffingAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold" />
           </control>
         </page>
         <page label="Crafting">
           <control progid="DecalControls.FixedLayout" clipped="">
             <control progid="DecalControls.List" name="UIEquipmentCraftingList" top="5" width="350" height="165">
-              <column progid="DecalControls.IconColumn" name="UIEquipmentCraftingIconCol" fixedwidth="15"/>
-              <column progid="DecalControls.TextColumn" name="UIEquipmentCraftingNameCol" fixedwidth="330"/>
-              <column progid="DecalControls.TextColumn" name="UIEquipmentCraftingIdCol" fixedwidth="10"/>
+              <column progid="DecalControls.IconColumn" name="UIEquipmentCraftingIconCol" fixedwidth="15" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentCraftingNameCol" fixedwidth="330" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentCraftingIdCol" fixedwidth="10" />
             </control>
-
-            <control progid="DecalControls.StaticText" name="UIEquipmentCraftingRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove."/>
-            <control progid="DecalControls.PushButton" name="UIEquipmentCraftingAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold"/>
-            <control progid="DecalControls.PushButton" name="UIEquipmentCraftingAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold"/>
+            <control progid="DecalControls.StaticText" name="UIEquipmentCraftingRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove." />
+            <control progid="DecalControls.PushButton" name="UIEquipmentCraftingAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UIEquipmentCraftingAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold" />
           </control>
         </page>
         <page label="ArmorTink">
           <control progid="DecalControls.FixedLayout" clipped="">
             <control progid="DecalControls.List" name="UIEquipmentArmorTinkeringList" top="5" width="350" height="165">
-              <column progid="DecalControls.IconColumn" name="UIEquipmentArmorTinkeringIconCol" fixedwidth="15"/>
-              <column progid="DecalControls.TextColumn" name="UIEquipmentArmorTinkeringNameCol" fixedwidth="340"/>
-              <column progid="DecalControls.TextColumn" name="UIEquipmentArmorTinkeringIdCol" fixedwidth="10"/>
+              <column progid="DecalControls.IconColumn" name="UIEquipmentArmorTinkeringIconCol" fixedwidth="15" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentArmorTinkeringNameCol" fixedwidth="340" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentArmorTinkeringIdCol" fixedwidth="10" />
             </control>
-
-            <control progid="DecalControls.StaticText" name="UIEquipmentArmorTinkeringRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove."/>
-            <control progid="DecalControls.PushButton" name="UIEquipmentArmorTinkeringAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold"/>
-            <control progid="DecalControls.PushButton" name="UIEquipmentArmorTinkeringAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold"/>
+            <control progid="DecalControls.StaticText" name="UIEquipmentArmorTinkeringRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove." />
+            <control progid="DecalControls.PushButton" name="UIEquipmentArmorTinkeringAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UIEquipmentArmorTinkeringAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold" />
           </control>
         </page>
-		  <page label="WeaponTink">
-			  <control progid="DecalControls.FixedLayout" clipped="">
-				  <control progid="DecalControls.List" name="UIEquipmentWeaponTinkeringList" top="5" width="350" height="165">
-					  <column progid="DecalControls.IconColumn" name="UIEquipmentWeaponTinkeringIconCol" fixedwidth="15"/>
-					  <column progid="DecalControls.TextColumn" name="UIEquipmentWeaponTinkeringNameCol" fixedwidth="340"/>
-					  <column progid="DecalControls.TextColumn" name="UIEquipmentWeaponTinkeringIdCol" fixedwidth="10"/>
-				  </control>
+        <page label="WeaponTink">
+          <control progid="DecalControls.FixedLayout" clipped="">
+            <control progid="DecalControls.List" name="UIEquipmentWeaponTinkeringList" top="5" width="350" height="165">
+              <column progid="DecalControls.IconColumn" name="UIEquipmentWeaponTinkeringIconCol" fixedwidth="15" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentWeaponTinkeringNameCol" fixedwidth="340" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentWeaponTinkeringIdCol" fixedwidth="10" />
+            </control>
+            <control progid="DecalControls.StaticText" name="UIEquipmentWeaponTinkeringRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove." />
+            <control progid="DecalControls.PushButton" name="UIEquipmentWeaponTinkeringAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UIEquipmentWeaponTinkeringAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold" />
+          </control>
+        </page>
+        <page label="MagicTink">
+          <control progid="DecalControls.FixedLayout" clipped="">
+            <control progid="DecalControls.List" name="UIEquipmentMagicTinkeringList" top="5" width="350" height="165">
+              <column progid="DecalControls.IconColumn" name="UIEquipmentMagicTinkeringIconCol" fixedwidth="15" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentMagicTinkeringNameCol" fixedwidth="340" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentMagicTinkeringIdCol" fixedwidth="10" />
+            </control>
+            <control progid="DecalControls.StaticText" name="UIEquipmentMagicTinkeringRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove." />
+            <control progid="DecalControls.PushButton" name="UIEquipmentMagicTinkeringAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UIEquipmentMagicTinkeringAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold" />
+          </control>
+        </page>
+        <page label="ItemTink">
+          <control progid="DecalControls.FixedLayout" clipped="">
+            <control progid="DecalControls.List" name="UIEquipmentItemTinkeringList" top="5" width="350" height="165">
+              <column progid="DecalControls.IconColumn" name="UIEquipmentItemTinkeringIconCol" fixedwidth="15" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentItemTinkeringNameCol" fixedwidth="340" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentItemTinkeringIdCol" fixedwidth="10" />
+            </control>
+            <control progid="DecalControls.StaticText" name="UIEquipmentItemTinkeringRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove." />
+            <control progid="DecalControls.PushButton" name="UIEquipmentItemTinkeringAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UIEquipmentItemTinkeringAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold" />
+          </control>
+        </page>
+        <page label="Brilliance">
+          <control progid="DecalControls.FixedLayout" clipped="">
+            <control progid="DecalControls.List" name="UIEquipmentBrillList" top="5" width="350" height="165">
+              <column progid="DecalControls.IconColumn" name="UIEquipmentBrillIconCol" fixedwidth="15" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentBrillNameCol" fixedwidth="340" />
+              <column progid="DecalControls.TextColumn" name="UIEquipmentBrillIdCol" fixedwidth="10" />
+            </control>
+			  <control progid="DecalControls.StaticText"
+					   name="UIEquipmentBrillFocusLabel"
+                        left="365" top="8" width="210" height="20"
+                        text="Brilliance Caster" fontstyle="bold"/>
 
-				  <control progid="DecalControls.StaticText" name="UIEquipmentWeaponTinkeringRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove."/>
-				  <control progid="DecalControls.PushButton" name="UIEquipmentWeaponTinkeringAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold"/>
-				  <control progid="DecalControls.PushButton" name="UIEquipmentWeaponTinkeringAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold"/>
-			  </control>
-		  </page>
-		  <page label="MagicTink">
-			  <control progid="DecalControls.FixedLayout" clipped="">
-				  <control progid="DecalControls.List" name="UIEquipmentMagicTinkeringList" top="5" width="350" height="165">
-					  <column progid="DecalControls.IconColumn" name="UIEquipmentMagicTinkeringIconCol" fixedwidth="15"/>
-					  <column progid="DecalControls.TextColumn" name="UIEquipmentMagicTinkeringNameCol" fixedwidth="340"/>
-					  <column progid="DecalControls.TextColumn" name="UIEquipmentMagicTinkeringIdCol" fixedwidth="10"/>
-				  </control>
+			  <control progid="DecalControls.StaticText"
+					   name="UIEquipmentBrillFocusValue"
+					   left="365" top="32" width="210" height="40"
+					   text="Automatic (legacy)"/>
 
-				  <control progid="DecalControls.StaticText" name="UIEquipmentMagicTinkeringRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove."/>
-				  <control progid="DecalControls.PushButton" name="UIEquipmentMagicTinkeringAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold"/>
-				  <control progid="DecalControls.PushButton" name="UIEquipmentMagicTinkeringAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold"/>
-			  </control>
-		  </page>
-		  <page label="ItemTink">
-			  <control progid="DecalControls.FixedLayout" clipped="">
-				  <control progid="DecalControls.List" name="UIEquipmentItemTinkeringList" top="5" width="350" height="165">
-					  <column progid="DecalControls.IconColumn" name="UIEquipmentItemTinkeringIconCol" fixedwidth="15"/>
-					  <column progid="DecalControls.TextColumn" name="UIEquipmentItemTinkeringNameCol" fixedwidth="340"/>
-					  <column progid="DecalControls.TextColumn" name="UIEquipmentItemTinkeringIdCol" fixedwidth="10"/>
-				  </control>
+			  <control progid="DecalControls.PushButton"
+					   name="UIEquipmentBrillSetFocus"
+					   left="365" top="80" width="210" height="20"
+					   text="Set Selected Orb"/>
 
-				  <control progid="DecalControls.StaticText" name="UIEquipmentItemTinkeringRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove."/>
-				  <control progid="DecalControls.PushButton" name="UIEquipmentItemTinkeringAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold"/>
-				  <control progid="DecalControls.PushButton" name="UIEquipmentItemTinkeringAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold"/>
-			  </control>
-		  </page>
-		  <page label="Brilliance">
-			  <control progid="DecalControls.FixedLayout" clipped="">
-				  <control progid="DecalControls.List" name="UIEquipmentBrillList" top="5" width="350" height="165">
-					  <column progid="DecalControls.IconColumn" name="UIEquipmentBrillIconCol" fixedwidth="15"/>
-					  <column progid="DecalControls.TextColumn" name="UIEquipmentBrillNameCol" fixedwidth="340"/>
-					  <column progid="DecalControls.TextColumn" name="UIEquipmentBrillIdCol" fixedwidth="10"/>
-				  </control>
-
-				  <control progid="DecalControls.StaticText" name="UIEquipmentBrillRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove."/>
-				  <control progid="DecalControls.PushButton" name="UIEquipmentBrillAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold"/>
-				  <control progid="DecalControls.PushButton" name="UIEquipmentBrillAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold"/>
-			  </control>
-		  </page>  
+			  <control progid="DecalControls.PushButton"
+					   name="UIEquipmentBrillClearFocus"
+					   left="365" top="106" width="210" height="20"
+					   text="Clear Selection"/>
+            <control progid="DecalControls.StaticText" name="UIEquipmentBrillRemoveLabel" left="5" top="175" width="170" height="40" text="Click a list item to remove." />
+            <control progid="DecalControls.PushButton" name="UIEquipmentBrillAddSelected" left="180" top="175" width="80" height="17" text="Add Selected" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UIEquipmentBrillAddEquipped" left="265" top="175" width="80" height="17" text="Add Equipped" fontstyle="bold" />
+          </control>
+        </page>
       </control>
     </page>
-    <page label="Bot">
+    <page label="Services">
       <control progid="DecalControls.Notebook" name="botsTabView">
         <page label="Buff">
           <control progid="DecalControls.FixedLayout" clipped="" name="UIBuffBotLayout">
-            <control progid="DecalControls.Checkbox" name="UIBotBuffBotEnableTreeStatsBuffs" left="8" top="8" width="300" height="20" text="Enable TreeStats automatic buffs ('buff' command)"/>
-            <control progid="DecalControls.Checkbox" name="UIBotBuffBotEnableSingleBuffs" left="8" top="28" width="330" height="20" text="Enable single buffs (strength, coordination, warmagic, etc)"/>
-            <control progid="DecalControls.Checkbox" name="UIBotBuffBotAlwaysEnableBanes" left="8" top="48" width="330" height="20" text="Bane when no shield present on target (keep off)"/>
-
-            <control progid="DecalControls.StaticText" name="UIBotBuffBotLimitBuffLevelLabel" left="8" top="68" width="140" height="20" text="Limit other buffs to level:"/>
-            <control progid="DecalControls.Edit" name="UIBotBuffBotLimitBuffOtherLevel" left="150" top="66" width="20" height="18" text="7"/>
-
-            <control progid="DecalControls.StaticText" name="UIBotBuffBotLabelGetManaAt" left="8" top="96" width="100" height="16" text="Get Mana At:"/>
-            <control progid="DecalControls.StaticText" name="UIBotBuffBotLabelGetStaminaAt" left="8" top="128" width="100" height="16" text="Get Stamina At:"/>
-            <control progid="DecalControls.Slider" name="UIBotBuffBotGetManaAt" left="110" top="96" width="180" height="16" minimum="0" maximum="100" textcolor="0" vertical="0"/>
-            <control progid="DecalControls.Slider" name="UIBotBuffBotGetStaminaAt" left="110" top="128" width="180" height="16" minimum="0" maximum="100" textcolor="0" vertical="0"/>
-            <control progid="DecalControls.StaticText" name="UIBotBuffBotGetManaAtDisplay" left="304" top="96" width="32" height="16" text="50%"/>
-            <control progid="DecalControls.StaticText" name="UIBotBuffBotGetStaminaAtDisplay" left="304" top="128" width="32" height="16" text="50%"/>
-        
-            <control progid="DecalControls.PushButton" name="UIBotBuffBotReloadBuffProfiles" left="45" top="171" width="130" height="20" text="Reload Buff Profiles" fontstyle="bold"/>
-            <control progid="DecalControls.PushButton" name="UIBotBuffBotManageBuffProfiles" left="185" top="171" width="120" height="20" text="Manage Buff Profiles" fontstyle="bold"/>
+            <control progid="DecalControls.Checkbox" name="UIBotBuffBotEnableTreeStatsBuffs" left="8" top="8" width="300" height="20" text="Enable TreeStats automatic buffs ('buff' command)" />
+            <control progid="DecalControls.Checkbox" name="UIBotBuffBotEnableSingleBuffs" left="8" top="28" width="330" height="20" text="Enable single buffs (strength, coordination, warmagic, etc)" />
+            <control progid="DecalControls.Checkbox" name="UIBotBuffBotAlwaysEnableBanes" left="8" top="48" width="330" height="20" text="Bane when no shield present on target (keep off)" />
+            <control progid="DecalControls.StaticText" name="UIBotBuffBotLimitBuffLevelLabel" left="8" top="68" width="140" height="20" text="Limit other buffs to level:" />
+            <control progid="DecalControls.Edit" name="UIBotBuffBotLimitBuffOtherLevel" left="150" top="66" width="20" height="18" text="7" />
+            <control progid="DecalControls.StaticText" name="UIBotBuffBotLabelGetManaAt" left="8" top="96" width="100" height="16" text="Get Mana At:" />
+            <control progid="DecalControls.StaticText" name="UIBotBuffBotLabelGetStaminaAt" left="8" top="128" width="100" height="16" text="Get Stamina At:" />
+            <control progid="DecalControls.Slider" name="UIBotBuffBotGetManaAt" left="110" top="96" width="180" height="16" minimum="0" maximum="100" textcolor="0" vertical="0" />
+            <control progid="DecalControls.Slider" name="UIBotBuffBotGetStaminaAt" left="110" top="128" width="180" height="16" minimum="0" maximum="100" textcolor="0" vertical="0" />
+            <control progid="DecalControls.StaticText" name="UIBotBuffBotGetManaAtDisplay" left="304" top="96" width="32" height="16" text="50%" />
+            <control progid="DecalControls.StaticText" name="UIBotBuffBotGetStaminaAtDisplay" left="304" top="128" width="32" height="16" text="50%" />
+            <control progid="DecalControls.PushButton" name="UIBotBuffBotReloadBuffProfiles" left="45" top="171" width="130" height="20" text="Reload Buff Profiles" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UIBotBuffBotManageBuffProfiles" left="185" top="171" width="120" height="20" text="Manage Buff Profiles" fontstyle="bold" />
           </control>
         </page>
         <page label="Craft">
           <control progid="DecalControls.FixedLayout" clipped="">
-            <control progid="DecalControls.Checkbox" name="UICraftBotPauseSessionForOtherJobs" left="8" top="8" width="328" height="20" text="Pause crafting sessions for tinkering/buff jobs."/>
-            <control progid="DecalControls.StaticText" name="UICraftBotLimitCraftingSessionsLabel" left="8" top="26" width="152" height="20" text="Limit crafting sessions to"/>
-            <control progid="DecalControls.Edit" name="UICraftBotLimitCraftingSessionsToSeconds" left="150" top="26" width="42" height="18" imageportalsrc="4726" text="300"/>
-            <control progid="DecalControls.StaticText" name="UICraftBotLimitCraftionsSessionsLabel2" left="195" top="26" width="112" height="20" text="seconds. (0 disables)"/>
-            <control progid="DecalControls.Checkbox" name="UICraftBotSkipMaxSuccessConfirmations" left="8" top="48" width="304" height="20" text="Skip user confirmation when 100% chance to craft."/>
-            <control progid="DecalControls.StaticText" name="UIKeepCraftEquipmentWhileIdleDelayLabel" left="8" top="68" width="320" height="20" text="Keep equipment on after job delay (secs, 0=disable):"/>
+            <control progid="DecalControls.Checkbox" name="UICraftBotPauseSessionForOtherJobs" left="8" top="8" width="328" height="20" text="Pause crafting sessions for tinkering/buff jobs." />
+            <control progid="DecalControls.StaticText" name="UICraftBotLimitCraftingSessionsLabel" left="8" top="26" width="152" height="20" text="Limit crafting sessions to" />
+            <control progid="DecalControls.Edit" name="UICraftBotLimitCraftingSessionsToSeconds" left="150" top="26" width="42" height="18" imageportalsrc="4726" text="300" />
+            <control progid="DecalControls.StaticText" name="UICraftBotLimitCraftionsSessionsLabel2" left="195" top="26" width="112" height="20" text="seconds. (0 disables)" />
+            <control progid="DecalControls.Checkbox" name="UICraftBotSkipMaxSuccessConfirmations" left="8" top="48" width="304" height="20" text="Skip user confirmation when 100% chance to craft." />
+            <control progid="DecalControls.StaticText" name="UIKeepCraftEquipmentWhileIdleDelayLabel" left="8" top="68" width="320" height="20" text="Keep equipment on after job delay (secs, 0=disable):" />
             <control progid="DecalControls.Edit" name="UIKeepCraftEquipmentWhileIdleDelay" left="290" top="66" width="50" height="20" text="0" />
           </control>
         </page>
         <page label="Portal">
           <control progid="DecalControls.FixedLayout" clipped="">
-            <control progid="DecalControls.StaticText" name="UIBotPortalsPortalHeader" left="1" top="0" width="60" height="20" text="Portal" fontstyle="bold"/>
-            <control progid="DecalControls.StaticText" name="UIBotPortalsCommandHeader" left="60" top="0" width="80" height="20" text="Extra Cmd" fontstyle="bold"/>
-            <control progid="DecalControls.StaticText" name="UIBotPortalsLocationHeader" left="145" top="0" width="60" height="20" text="Location" fontstyle="bold"/>
-            <control progid="DecalControls.StaticText" name="UIBotPortalsHeadingHeader" left="300" top="0" width="60" height="20" text="Heading" fontstyle="bold"/>
-        
-            <control progid="DecalControls.StaticText" name="UIPrimaryPortalLocationLabel" left="1" top="20" width="60" height="20" text="Primary:"/>
-            <control progid="DecalControls.Edit" name="UIPrimaryPortalExtraCommand" left="60" top="20" width="80" height="20" text=""/>
-            <control progid="DecalControls.Edit" name="UIPrimaryPortalLocation" left="145" top="20" width="150" height="20" text=""/>
-            <control progid="DecalControls.Edit" name="UIPrimaryPortalHeading" left="300" top="20" width="30" height="20" text=""/>
-
-            <control progid="DecalControls.StaticText" name="UISecondaryPortalLocationLabel" left="1" top="45" width="60" height="20" text="Secondary:"/>
-            <control progid="DecalControls.Edit" name="UISecondaryPortalExtraCommand" left="60" top="45" width="80" height="20" text=""/>
-            <control progid="DecalControls.Edit" name="UISecondaryPortalLocation" left="145" top="45" width="150" height="20" text=""/>
-            <control progid="DecalControls.Edit" name="UISecondaryPortalHeading" left="300" top="45" width="30" height="20" text=""/>
-
-            <control progid="DecalControls.StaticText" name="UIPortalHeadingHelpLabel" left="32" top="65" width="315" height="20" text="(Heading 0 = North, 90 = East, 180 = South, 270 = West)"/>
-
-            <control progid="DecalControls.StaticText" name="UIPortalGemLowCountLabel" left="1" top="85" width="200" height="20" text="Portal Gem Low Comp Count (0 disables):"/>
-            <control progid="DecalControls.Edit" name="UIPortalGemLowCount" left="300" top="85" width="30" height="20" text=""/>
-            
-            <control progid="DecalControls.StaticText" name="UIPortalGemCommandsCommandLabel" left="4" top="105" width="75" height="20" text="Command"/>
-            <control progid="DecalControls.StaticText" name="UIPortalGemCommandsPortalGemLabel" left="122" top="105" width="100" height="20" text="Portal Gem"/>
-            <control progid="DecalControls.StaticText" name="UIPortalGemCommandsHeadingLabel" left="265" top="105" width="80" height="20" text="Heading"/>
-        
+            <control progid="DecalControls.StaticText" name="UIBotPortalsPortalHeader" left="1" top="0" width="60" height="20" text="Portal" fontstyle="bold" />
+            <control progid="DecalControls.StaticText" name="UIBotPortalsCommandHeader" left="60" top="0" width="80" height="20" text="Extra Cmd" fontstyle="bold" />
+            <control progid="DecalControls.StaticText" name="UIBotPortalsLocationHeader" left="145" top="0" width="60" height="20" text="Location" fontstyle="bold" />
+            <control progid="DecalControls.StaticText" name="UIBotPortalsHeadingHeader" left="300" top="0" width="60" height="20" text="Heading" fontstyle="bold" />
+            <control progid="DecalControls.StaticText" name="UIPrimaryPortalLocationLabel" left="1" top="20" width="60" height="20" text="Primary:" />
+            <control progid="DecalControls.Edit" name="UIPrimaryPortalExtraCommand" left="60" top="20" width="80" height="20" text="" />
+            <control progid="DecalControls.Edit" name="UIPrimaryPortalLocation" left="145" top="20" width="150" height="20" text="" />
+            <control progid="DecalControls.Edit" name="UIPrimaryPortalHeading" left="300" top="20" width="30" height="20" text="" />
+            <control progid="DecalControls.StaticText" name="UISecondaryPortalLocationLabel" left="1" top="45" width="60" height="20" text="Secondary:" />
+            <control progid="DecalControls.Edit" name="UISecondaryPortalExtraCommand" left="60" top="45" width="80" height="20" text="" />
+            <control progid="DecalControls.Edit" name="UISecondaryPortalLocation" left="145" top="45" width="150" height="20" text="" />
+            <control progid="DecalControls.Edit" name="UISecondaryPortalHeading" left="300" top="45" width="30" height="20" text="" />
+            <control progid="DecalControls.StaticText" name="UIPortalHeadingHelpLabel" left="32" top="65" width="315" height="20" text="(Heading 0 = North, 90 = East, 180 = South, 270 = West)" />
+            <control progid="DecalControls.StaticText" name="UIPortalGemLowCountLabel" left="1" top="85" width="200" height="20" text="Portal Gem Low Comp Count (0 disables):" />
+            <control progid="DecalControls.Edit" name="UIPortalGemLowCount" left="300" top="85" width="30" height="20" text="" />
+            <control progid="DecalControls.StaticText" name="UIPortalGemCommandsCommandLabel" left="4" top="105" width="75" height="20" text="Command" />
+            <control progid="DecalControls.StaticText" name="UIPortalGemCommandsPortalGemLabel" left="122" top="105" width="100" height="20" text="Portal Gem" />
+            <control progid="DecalControls.StaticText" name="UIPortalGemCommandsHeadingLabel" left="265" top="105" width="80" height="20" text="Heading" />
             <control progid="DecalControls.List" name="UIPortalGemCommands" top="122" width="350" height="56">
-              <column progid="DecalControls.TextColumn" name="UIPortalGemCommandsCommandCol" fixedwidth="90"/>
-              <column progid="DecalControls.IconColumn" name="UIPortalGemCommandsPortalGemIconCol" fixedwith="15"/>
-              <column progid="DecalControls.TextColumn" name="UIPortalGemCommandsPortalGemCol" fixedwidth="155"/>
-              <column progid="DecalControls.TextColumn" name="UIPortalGemCommandsHeadingCol" fixedwidth="25"/>
-              <column progid="DecalControls.IconColumn" name="UIPortalGemCommandsDeleteIconCol" fixedwith="15"/>
+              <column progid="DecalControls.TextColumn" name="UIPortalGemCommandsCommandCol" fixedwidth="90" />
+              <column progid="DecalControls.IconColumn" name="UIPortalGemCommandsPortalGemIconCol" fixedwith="15" />
+              <column progid="DecalControls.TextColumn" name="UIPortalGemCommandsPortalGemCol" fixedwidth="155" />
+              <column progid="DecalControls.TextColumn" name="UIPortalGemCommandsHeadingCol" fixedwidth="25" />
+              <column progid="DecalControls.IconColumn" name="UIPortalGemCommandsDeleteIconCol" fixedwith="15" />
             </control>
-            <control progid="DecalControls.StaticText" name="UIPortalGemAddCommandLabel" left="4" top="182" width="65" height="20" text="Command:"/>
-            <control progid="DecalControls.Edit" name="UIPortalGemAddCommandText" left="65" top="180" width="80" height="18" text=""/>
-            <control progid="DecalControls.StaticText" name="UIPortalGemAddHeadingLabel" left="149" top="182" width="60" height="20" text="Heading:"/>
-            <control progid="DecalControls.Edit" name="UIPortalGemAddHeadingText" left="195" top="180" width="30" height="18" text="0"/>
+            <control progid="DecalControls.StaticText" name="UIPortalGemAddCommandLabel" left="4" top="182" width="65" height="20" text="Command:" />
+            <control progid="DecalControls.Edit" name="UIPortalGemAddCommandText" left="65" top="180" width="80" height="18" text="" />
+            <control progid="DecalControls.StaticText" name="UIPortalGemAddHeadingLabel" left="149" top="182" width="60" height="20" text="Heading:" />
+            <control progid="DecalControls.Edit" name="UIPortalGemAddHeadingText" left="195" top="180" width="30" height="18" text="0" />
             <control progid="DecalControls.PushButton" name="UIPortalGemAddSelected" left="236" top="180" width="110" height="18" text="Add Selected Gem" fontstyle="bold" />
-
           </control>
         </page>
         <page label="Tinker">
           <control progid="DecalControls.FixedLayout" clipped="">
-            <control progid="DecalControls.Checkbox" name="UITinkerBotSkipMaxSuccessConfirmations" left="8" top="8" width="304" height="20" text="Skip user confirmation when 100% chance to tinker."/>
-            <control progid="DecalControls.StaticText" name="UIKeepTinkerEquipmentWhileIdleDelayLabel" left="8" top="28" width="320" height="20" text="Keep equipment on after job delay (secs, 0=disable):"/>
+            <control progid="DecalControls.Checkbox" name="UITinkerBotSkipMaxSuccessConfirmations" left="8" top="8" width="304" height="20" text="Skip user confirmation when 100% chance to tinker." />
+            <control progid="DecalControls.StaticText" name="UIKeepTinkerEquipmentWhileIdleDelayLabel" left="8" top="28" width="320" height="20" text="Keep equipment on after job delay (secs, 0=disable):" />
             <control progid="DecalControls.Edit" name="UIKeepTinkerEquipmentWhileIdleDelay" left="290" top="26" width="50" height="20" text="0" />
           </control>
         </page>
         <page label="Infinites">
           <control progid="DecalControls.FixedLayout" clipped="">
             <control progid="DecalControls.List" name="UIInfinitesList" top="5" width="350" height="165">
-              <column progid="DecalControls.IconColumn" name="UIInfinitesIconCol" fixedwidth="15"/>
-              <column progid="DecalControls.TextColumn" name="UIInfinitesNameCol" fixedwidth="340"/>
-              <column progid="DecalControls.TextColumn" name="UIInfinitesIdCol" fixedwidth="10"/>
+              <column progid="DecalControls.IconColumn" name="UIInfinitesIconCol" fixedwidth="15" />
+              <column progid="DecalControls.TextColumn" name="UIInfinitesNameCol" fixedwidth="340" />
+              <column progid="DecalControls.TextColumn" name="UIInfinitesIdCol" fixedwidth="10" />
             </control>
-
-            <control progid="DecalControls.StaticText" name="UIInfinitesLabel" left="5" top="175" width="230" height="40" text="Click on a listed item to remove."/>
-            <control progid="DecalControls.PushButton" name="UIInfinitesAddSelected" left="240" top="175" width="100" height="17" text="Add Selected Item" fontstyle="bold"/>
+            <control progid="DecalControls.StaticText" name="UIInfinitesLabel" left="5" top="175" width="230" height="40" text="Click on a listed item to remove." />
+            <control progid="DecalControls.PushButton" name="UIInfinitesAddSelected" left="240" top="175" width="100" height="17" text="Add Selected Item" fontstyle="bold" />
           </control>
         </page>
-		<page label="Stock">
-			  <control progid="DecalControls.FixedLayout" clipped="">
-				  <control progid="DecalControls.StaticText" name="UIStockLowCountLabel" left="1" top="0" width="200" height="20" text="Restock Level (0 disables):"/>
-				  <control progid="DecalControls.Edit" name="UIStockLowCount" left="300" top="0" width="30" height="20" text=""/>
-
-				  <control progid="DecalControls.Checkbox" name="UIStockAllegianceOnly" left="8" top="30" width="304" height="20" text="Only supply to Allegiance members."/>
-
-				  <control progid="DecalControls.StaticText" name="UIStockCommandsCommandLabel" left="4" top="55" width="75" height="20" text="Command"/>
-				  <control progid="DecalControls.StaticText" name="UIStockCommandsLabel" left="122" top="55" width="100" height="20" text="Item"/>
-				  <control progid="DecalControls.StaticText" name="UIStockCommandsStackSizeLabel" left="450" top="55" width="80" height="20" text="Stack Size"/>
-
-				  <control progid="DecalControls.List" name="UIStockCommands" top="80" width="550" height="90">
-					  <column progid="DecalControls.TextColumn" name="UIStockCommandsCommandCol" fixedwidth="90"/>
-					  <column progid="DecalControls.IconColumn" name="UIStockCommandsIconCol" fixedwith="15"/>
-					  <column progid="DecalControls.TextColumn" name="UIStockCommandsStockCol" fixedwidth="355"/>
-					  <column progid="DecalControls.TextColumn" name="UIStockCommandsStackSizeCol" fixedwidth="25"/>
-					  <column progid="DecalControls.IconColumn" name="UIStockCommandsDeleteIconCol" fixedwith="15"/>
-				  </control>
-				  <control progid="DecalControls.StaticText" name="UIStockAddCommandLabel" left="4" top="182" width="65" height="20" text="Command:"/>
-				  <control progid="DecalControls.Edit" name="UIStockAddCommandText" left="65" top="180" width="80" height="18" text=""/>
-				  <control progid="DecalControls.StaticText" name="UIStockAddStackSizeLabel" left="149" top="182" width="60" height="20" text="Stack:"/>
-				  <control progid="DecalControls.Edit" name="UIStockAddStackSizeText" left="195" top="180" width="30" height="18" text="1"/>
-				  <control progid="DecalControls.PushButton" name="UIStockAddSelected" left="236" top="180" width="110" height="18" text="Add Selected Item" fontstyle="bold" />
-			  </control>
-		  </page>
+        <page label="Stock">
+          <control progid="DecalControls.FixedLayout" clipped="">
+            <control progid="DecalControls.StaticText" name="UIStockLowCountLabel" left="1" top="0" width="200" height="20" text="Restock Level (0 disables):" />
+            <control progid="DecalControls.Edit" name="UIStockLowCount" left="300" top="0" width="30" height="20" text="" />
+            <control progid="DecalControls.Checkbox" name="UIStockAllegianceOnly" left="8" top="30" width="304" height="20" text="Only supply to Allegiance members." />
+            <control progid="DecalControls.StaticText" name="UIStockCommandsCommandLabel" left="4" top="55" width="75" height="20" text="Command" />
+            <control progid="DecalControls.StaticText" name="UIStockCommandsLabel" left="122" top="55" width="100" height="20" text="Item" />
+            <control progid="DecalControls.StaticText" name="UIStockCommandsStackSizeLabel" left="450" top="55" width="80" height="20" text="Stack Size" />
+            <control progid="DecalControls.List" name="UIStockCommands" top="80" width="550" height="90">
+              <column progid="DecalControls.TextColumn" name="UIStockCommandsCommandCol" fixedwidth="90" />
+              <column progid="DecalControls.IconColumn" name="UIStockCommandsIconCol" fixedwith="15" />
+              <column progid="DecalControls.TextColumn" name="UIStockCommandsStockCol" fixedwidth="355" />
+              <column progid="DecalControls.TextColumn" name="UIStockCommandsStackSizeCol" fixedwidth="25" />
+              <column progid="DecalControls.IconColumn" name="UIStockCommandsDeleteIconCol" fixedwith="15" />
+            </control>
+            <control progid="DecalControls.StaticText" name="UIStockAddCommandLabel" left="4" top="182" width="65" height="20" text="Command:" />
+            <control progid="DecalControls.Edit" name="UIStockAddCommandText" left="65" top="180" width="80" height="18" text="" />
+            <control progid="DecalControls.StaticText" name="UIStockAddStackSizeLabel" left="149" top="182" width="60" height="20" text="Stack:" />
+            <control progid="DecalControls.Edit" name="UIStockAddStackSizeText" left="195" top="180" width="30" height="18" text="1" />
+            <control progid="DecalControls.PushButton" name="UIStockAddSelected" left="236" top="180" width="110" height="18" text="Add Selected Item" fontstyle="bold" />
+          </control>
+        </page>
       </control>
     </page>
-    <page label="Nav">
-      <control progid="DecalControls.FixedLayout" clipped="">
-        <control progid="DecalControls.Checkbox" name="UIEnableNav" left="8" top="16" width="228" height="16" text="Enable Navigation"/>
-        
-        <control progid="DecalControls.StaticText" name="UINavStickyPointLabel" left="8" top="64" width="64" height="16" text="Sticky Point:"/>
-        <control progid="DecalControls.StaticText" name="UINavStickyPoint" left="80" top="64" width="160" height="16" text="None"/>
-        <control progid="DecalControls.PushButton" name="UINavSetStickyPoint" left="248" top="56" width="96" height="24" text="Set Sticky Point"/>
-        
-        <control progid="DecalControls.StaticText" name="UINavMinDistanceLabel" left="8" top="128" width="252" height="16" text="Max distance to StickyPoint before navigating:"/>
-        <control progid="DecalControls.Edit" name="UINavMaxDistance" left="260" top="128" width="84" height="16" text=""/>
-      </control>
-    </page>
-    <page label="Announcements">
-      <control progid="DecalControls.FixedLayout" clipped="">
-        <control progid="DecalControls.Checkbox" name="UIAnnouncementsEnabled" left="5" top="5" width="165" height="20" text="Enable Announcements"/>
-        <control progid="DecalControls.Checkbox" name="UIAnnouncementsEnableStatSpam" left="175" top="5" width="165" height="20" text="Enable Stats Spam"/>
-
-        <control progid="DecalControls.StaticText" name="UIStartupCommandLabel" left="5" top="30" width="120" height="20" text="Startup Announce:"/>
-        <control progid="DecalControls.Edit" name="UIStartupCommand" left="100" top="30" width="245" height="20" text="/s " />
-        
-        <control progid="DecalControls.StaticText" name="UIAnnouncementsAnnounceIntervalLabel" left="5" top="55" width="230" height="20" text="Announce Interval (minutes):" fontstyle="bold"/>
-        <control progid="DecalControls.Edit" name="UIAnnouncementsAnnounceInterval" left="305" top="55" width="40" height="20" text="15"/>
-        <control progid="DecalControls.Edit" name="UIAnnouncementsNewMessage" left="" top="80" width="300" height="20" text="/s "/>
-        <control progid="DecalControls.PushButton" name="UIAnnouncementsAddNewMessage" left="305" top="80" width="40" height="20" text="Add" fontstyle="bold"/>
-
-        <control progid="DecalControls.List" name="UIAnnouncementsList" top="105" width="350" height="80">
-          <column progid="DecalControls.TextColumn" name="UIAnnouncementsListTextCol" fixedwidth="350"/>
-          <column progid="DecalControls.TextColumn" name="UIAnnouncementsListIndexCol" fixedwidth="0"/>
-        </control>
-
-        <control progid="DecalControls.StaticText" name="UIAnnouncementsRemoveHelpLabel" left="5" top="195" width="230" height="20" text="Click on a listed item to remove."/>
+    <page label="Settings">
+      <control progid="DecalControls.Notebook" name="settingsTabView">
+        <page label="General">
+          <control progid="DecalControls.FixedLayout" clipped="" name="UIConfigTabLayout">
+            <control progid="DecalControls.StaticText" name="UIDefaultHeadingLabel" left="8" top="8" width="320" height="20" text="Default Heading (0=N, 90=E, 180=S, 270=W):" />
+            <control progid="DecalControls.Edit" name="UIDefaultHeading" left="290" top="8" width="50" height="17" text="0" />
+            <control progid="DecalControls.Checkbox" name="UIRespondToUnknownCommands" left="8" top="28" width="320" height="20" text="Respond to unknown commands" />
+            <control progid="DecalControls.Checkbox" name="UIFastCastSelfBuffs" left="8" top="48" width="320" height="18" text="Fastcast self buffs" />
+            <control progid="DecalControls.Checkbox" name="UIEnableResetCommand" left="8" top="68" width="320" height="18" text="Enable 'reset' command to kill client" />
+            <control progid="DecalControls.StaticText" name="UILogOffWhenMonstersNearbyLabel" left="8" top="86" width="145" height="16" text="LogOff when mobs within" />
+            <control progid="DecalControls.Edit" name="UIDangerousMonsterLogoffDistance" left="151" top="86" width="24" height="16" text="" />
+            <control progid="DecalControls.StaticText" name="UILogOffMetersLabel" left="180" top="86" width="40" height="16" text="meters." />
+            <control progid="DecalControls.PushButton" name="UIManageBotSpellProfiles" left="100" top="120" width="150" height="20" text="Manage Bot Spell Profiles" fontstyle="bold" />
+          </control>
+        </page>
+        <page label="Navigation">
+          <control progid="DecalControls.FixedLayout" clipped="">
+            <control progid="DecalControls.Checkbox" name="UIEnableNav" left="8" top="16" width="228" height="16" text="Enable Navigation" />
+            <control progid="DecalControls.StaticText" name="UINavStickyPointLabel" left="8" top="64" width="64" height="16" text="Sticky Point:" />
+            <control progid="DecalControls.StaticText" name="UINavStickyPoint" left="80" top="64" width="160" height="16" text="None" />
+            <control progid="DecalControls.PushButton" name="UINavSetStickyPoint" left="248" top="56" width="96" height="24" text="Set Sticky Point" />
+            <control progid="DecalControls.StaticText" name="UINavMinDistanceLabel" left="8" top="128" width="252" height="16" text="Max distance to StickyPoint before navigating:" />
+            <control progid="DecalControls.Edit" name="UINavMaxDistance" left="260" top="128" width="84" height="16" text="" />
+          </control>
+        </page>
+        <page label="Components">
+          <control progid="DecalControls.FixedLayout" name="UIComponentsTabLayout" clipped="">
+            <control progid="DecalControls.StaticText" name="UILowComponentsHeader" left="8" top="8" width="180" height="20" text="Low Component Warning Levels" />
+          </control>
+        </page>
+        <page label="Announcements">
+          <control progid="DecalControls.FixedLayout" clipped="">
+            <control progid="DecalControls.Checkbox" name="UIAnnouncementsEnabled" left="5" top="5" width="165" height="20" text="Enable Announcements" />
+            <control progid="DecalControls.Checkbox" name="UIAnnouncementsEnableStatSpam" left="175" top="5" width="165" height="20" text="Enable Stats Spam" />
+            <control progid="DecalControls.StaticText" name="UIStartupCommandLabel" left="5" top="30" width="120" height="20" text="Startup Announce:" />
+            <control progid="DecalControls.Edit" name="UIStartupCommand" left="100" top="30" width="245" height="20" text="/s " />
+            <control progid="DecalControls.StaticText" name="UIAnnouncementsAnnounceIntervalLabel" left="5" top="55" width="230" height="20" text="Announce Interval (minutes):" fontstyle="bold" />
+            <control progid="DecalControls.Edit" name="UIAnnouncementsAnnounceInterval" left="305" top="55" width="40" height="20" text="15" />
+            <control progid="DecalControls.Edit" name="UIAnnouncementsNewMessage" left="" top="80" width="300" height="20" text="/s " />
+            <control progid="DecalControls.PushButton" name="UIAnnouncementsAddNewMessage" left="305" top="80" width="40" height="20" text="Add" fontstyle="bold" />
+            <control progid="DecalControls.List" name="UIAnnouncementsList" top="105" width="350" height="80">
+              <column progid="DecalControls.TextColumn" name="UIAnnouncementsListTextCol" fixedwidth="350" />
+              <column progid="DecalControls.TextColumn" name="UIAnnouncementsListIndexCol" fixedwidth="0" />
+            </control>
+            <control progid="DecalControls.StaticText" name="UIAnnouncementsRemoveHelpLabel" left="5" top="195" width="230" height="20" text="Click on a listed item to remove." />
+          </control>
+        </page>
       </control>
     </page>
     <page label="Logs">
@@ -284,52 +577,35 @@
         <page label="Messages">
           <control progid="DecalControls.FixedLayout" clipped="">
             <control progid="DecalControls.List" name="UILogsMessagesList" top="5" width="350" height="170">
-              <column progid="DecalControls.TextColumn" name="UILogsMessagesListTimeCol" fixedwidth="80"/>
-              <column progid="DecalControls.TextColumn" name="UILogsMessagesListSenderCol" fixedwith="100"/>
-              <column progid="DecalControls.TextColumn" name="UILogsMessagesListMessageCol" fixedwidth="170"/>
+              <column progid="DecalControls.TextColumn" name="UILogsMessagesListTimeCol" fixedwidth="80" />
+              <column progid="DecalControls.TextColumn" name="UILogsMessagesListSenderCol" fixedwith="100" />
+              <column progid="DecalControls.TextColumn" name="UILogsMessagesListMessageCol" fixedwidth="170" />
             </control>
-            <control progid="DecalControls.PushButton" name="UILogsMessagesClearLogFile" left="75" top="178" width="90" height="17" text="Clear log file" fontstyle="bold"/>
-            <control progid="DecalControls.PushButton" name="UILogsMessagesOpenLogFile" left="185" top="178" width="90" height="17" text="Open log file" fontstyle="bold"/>
+            <control progid="DecalControls.PushButton" name="UILogsMessagesClearLogFile" left="75" top="178" width="90" height="17" text="Clear log file" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UILogsMessagesOpenLogFile" left="185" top="178" width="90" height="17" text="Open log file" fontstyle="bold" />
           </control>
         </page>
         <page label="Gifts">
           <control progid="DecalControls.FixedLayout" clipped="">
             <control progid="DecalControls.List" name="UILogsGiftsList" top="5" width="350" height="170">
-              <column progid="DecalControls.TextColumn" name="UILogsGiftsListTimeCol" fixedwidth="80"/>
-              <column progid="DecalControls.TextColumn" name="UILogsGiftsListGiverCol" fixedwith="100"/>
-              <column progid="DecalControls.TextColumn" name="UILogsGiftsListItemCol" fixedwidth="170"/>
+              <column progid="DecalControls.TextColumn" name="UILogsGiftsListTimeCol" fixedwidth="80" />
+              <column progid="DecalControls.TextColumn" name="UILogsGiftsListGiverCol" fixedwith="100" />
+              <column progid="DecalControls.TextColumn" name="UILogsGiftsListItemCol" fixedwidth="170" />
             </control>
-            <control progid="DecalControls.PushButton" name="UILogsGiftsClearLogFile" left="75" top="178" width="90" height="17" text="Clear log file" fontstyle="bold"/>
-            <control progid="DecalControls.PushButton" name="UILogsGiftsOpenLogFile" left="185" top="178" width="90" height="17" text="Open log file" fontstyle="bold"/>
+            <control progid="DecalControls.PushButton" name="UILogsGiftsClearLogFile" left="75" top="178" width="90" height="17" text="Clear log file" fontstyle="bold" />
+            <control progid="DecalControls.PushButton" name="UILogsGiftsOpenLogFile" left="185" top="178" width="90" height="17" text="Open log file" fontstyle="bold" />
           </control>
         </page>
         <page label="LostItems">
           <control progid="DecalControls.FixedLayout" clipped="">
             <control progid="DecalControls.List" name="UILogsLostItemsList" top="5" width="350" height="170">
-              <column progid="DecalControls.TextColumn" name="UILogsGiftsLostItemsOwnerCol" fixedwith="150"/>
-              <column progid="DecalControls.IconColumn" name="UILogsGiftsLostItemsIconCol" fixedwidth="15"/>
-              <column progid="DecalControls.TextColumn" name="UILogsGiftsLostItemsItemCol" fixedwidth="185"/>
+              <column progid="DecalControls.TextColumn" name="UILogsGiftsLostItemsOwnerCol" fixedwith="150" />
+              <column progid="DecalControls.IconColumn" name="UILogsGiftsLostItemsIconCol" fixedwidth="15" />
+              <column progid="DecalControls.TextColumn" name="UILogsGiftsLostItemsItemCol" fixedwidth="185" />
             </control>
-            <control progid="DecalControls.PushButton" name="UILostItemsScan" left="125" top="178" width="100" height="17" text="Scan for lost items" fontstyle="bold"/>
+            <control progid="DecalControls.PushButton" name="UILostItemsScan" left="125" top="178" width="100" height="17" text="Scan for lost items" fontstyle="bold" />
           </control>
         </page>
-      </control>
-    </page>
-    <page label="Config">
-      <control progid="DecalControls.FixedLayout" clipped="" name="UIConfigTabLayout">
-        <control progid="DecalControls.StaticText" name="UIDefaultHeadingLabel" left="8" top="8" width="320" height="20" text="Default Heading (0=N, 90=E, 180=S, 270=W):"/>
-        <control progid="DecalControls.Edit" name="UIDefaultHeading" left="290" top="8" width="50" height="17" text="0" />
-        <control progid="DecalControls.Checkbox" name="UIRespondToUnknownCommands" left="8" top="28" width="320" height="20" text="Respond to unknown commands"/>
-        <control progid="DecalControls.Checkbox" name="UIFastCastSelfBuffs" left="8" top="48" width="320" height="18" text="Fastcast self buffs"/>
-        <control progid="DecalControls.Checkbox" name="UIEnableResetCommand" left="8" top="68" width="320" height="18" text="Enable 'reset' command to kill client"/>
-        <control progid="DecalControls.StaticText" name="UILogOffWhenMonstersNearbyLabel" left="8" top="86" width="145" height="16" text="LogOff when mobs within"/>
-        <control progid="DecalControls.Edit" name="UIDangerousMonsterLogoffDistance" left="151" top="86" width="24" height="16" text=""/>
-        <control progid="DecalControls.StaticText" name="UILogOffMetersLabel" left="180" top="86" width="40" height="16" text="meters."/>
-        
-        <control progid="DecalControls.StaticText" name="UILowComponentsHeader" left="95" top="102" width="180" height="20" text="Low Component Warning Levels"/>
-
-        <control progid="DecalControls.PushButton" name="UIManageBotSpellProfiles" left="100" top="188" width="150" height="20" text="Manage Bot Spell Profiles" fontstyle="bold"/>
-
       </control>
     </page>
   </control>

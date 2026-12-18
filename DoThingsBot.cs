@@ -17,6 +17,7 @@ using System.Xml;
 using System.Linq;
 using System.Reflection.Emit;
 using static DoThingsBot.Config;
+using DoThingsBot.Accounts;
 
 namespace DoThingsBot {
     public class DoThingsBot {
@@ -43,6 +44,7 @@ namespace DoThingsBot {
 
         public bool hasTradeOpen = false;
         public int tradePartnerId = 0;
+        private DateTime nextComponentScanAt = DateTime.UtcNow.AddSeconds(5);
 
         private enum DoThingType {
             Tinker
@@ -188,7 +190,7 @@ namespace DoThingsBot {
                 lastThought = DateTime.UtcNow;
 
                 Think();
-
+                RefreshComponentSnapshotIfDue();
             }
             catch (Exception ex) { Util.LogException(ex); }
         }
@@ -1486,6 +1488,51 @@ namespace DoThingsBot {
             }
 
             return false;
+        }
+        public void RequestComponentSnapshot()
+        {
+            var requestedAt = DateTime.UtcNow.AddSeconds(2);
+
+            if (requestedAt < nextComponentScanAt)
+            {
+                nextComponentScanAt = requestedAt;
+            }
+        }
+        private void RefreshComponentSnapshotIfDue()
+        {
+            DateTime now = DateTime.UtcNow;
+
+            if (!IsLoggedIn ||
+                now < nextComponentScanAt ||
+                AccountProfileManager.Current == null)
+            {
+                return;
+            }
+
+            if (CoreManager.Current.CharacterFilter.LoginStatus != 3 ||
+                CoreManager.Current.Actions.BusyState != 0 ||
+                HasTradeOpen() ||
+                (isRunning &&
+                    (_machine == null || !_machine.IsStrictlyIdle())))
+            {
+                nextComponentScanAt = now.AddSeconds(2);
+                return;
+            }
+
+            nextComponentScanAt = now.AddMinutes(2);
+
+            try
+            {
+                AccountProfileManager.CaptureCurrentComponents();
+            }
+            catch (Exception ex)
+            {
+                nextComponentScanAt = now.AddSeconds(30);
+
+                Util.WriteToDebugLog(
+                    "[AccountInventory] Automatic scan failed: " +
+                    ex.Message);
+            }
         }
     }
 }

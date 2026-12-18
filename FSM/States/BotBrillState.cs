@@ -1,4 +1,5 @@
-﻿using Decal.Adapter;
+﻿using DoThingsBot.Lib;
+using Decal.Adapter;
 using Decal.Adapter.Wrappers;
 using DoThingsBot.Chat;
 using DoThingsBot.Buffs;
@@ -96,15 +97,9 @@ namespace DoThingsBot.FSM.States
 
         public void Think(Machine machine)
         {
-            foreach (var item in Config.Equipment.BrillEquipmentIds.Value)
+            if (!doneCasting && !fstest)
             {
-                curItemName = Util.GetObjectName(item);
-                if (curItemName == "Focusing Stone")
-                {
-                    fstest = true;
-                    fsId = item;
-
-                } 
+                fstest = BrillianceFocus.TryGetEquipped(out fsId);
             }
 
             // enter magic combat state before casting buffs
@@ -148,6 +143,19 @@ namespace DoThingsBot.FSM.States
                 {
                     
                     ChatManager.Tell(itemBundle.GetOwner(), "Preparing to cast Brilliance on you.");
+
+                    if (!BrillianceFocus.TryGetEquipped(out fsId))
+                    {
+                        ChatManager.Tell(
+                            itemBundle.GetOwner(),
+                            "My configured Brilliance caster is unavailable.");
+
+                        doneCasting = true;
+                        lastCasted = DateTime.UtcNow;
+
+                        return;
+                    }
+
                     CoreManager.Current.Actions.SelectItem(targetId);
                     CoreManager.Current.Actions.UseItem(fsId, 1, targetId);
                     lastCasted = DateTime.UtcNow;
