@@ -141,12 +141,16 @@ namespace DoThingsBot.Accounts
                 return profile;
             });
 
+            AccountRuntime.RefreshServices();
+
             return Current;
         }
 
         public static void Clear()
         {
             Current = null;
+
+            AccountRuntime.ClearServices();
         }
         private static void Update(Action<AccountProfile> update)
         {
@@ -175,6 +179,8 @@ namespace DoThingsBot.Accounts
 
                 return profile;
             });
+
+            AccountRuntime.RefreshServices();
         }
         public static void SetCharacterEnabled(
     string characterName,
@@ -394,6 +400,18 @@ namespace DoThingsBot.Accounts
                     "[AccountSupplies] Scan failed: " + ex.Message);
             }
 
+            CharacterServiceSnapshot serviceSnapshot = null;
+
+            try
+            {
+                serviceSnapshot = CharacterServiceSnapshot.Capture();
+            }
+            catch (Exception ex)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountServices] Scan failed: " + ex.Message);
+            }
+
             Update(profile =>
             {
                 if (profile.AccountId != account.AccountId ||
@@ -430,6 +448,11 @@ namespace DoThingsBot.Accounts
                 if (supplySnapshot != null)
                 {
                     character.SupplySnapshot = supplySnapshot;
+                }
+
+                if (serviceSnapshot != null)
+                {
+                    character.ServiceSnapshot = serviceSnapshot;
                 }
             });
 

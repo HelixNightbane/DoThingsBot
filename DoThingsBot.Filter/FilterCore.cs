@@ -16,6 +16,8 @@ namespace DoThingsBot.Filter {
         private RelogRequest activeRequest;
         private DateTime lastHeartbeat = DateTime.MinValue, loginRequestedAt = DateTime.MinValue;
         private DateTime selectionClickAt = DateTime.MinValue;
+        private DateTime characterSelectionReadyAt = DateTime.MinValue;
+        private const int CharacterSelectionDelayMs = 3000;
         private bool waitingToEnter;
         protected override void Startup() {
             try
@@ -48,8 +50,13 @@ namespace DoThingsBot.Filter {
             try {
                 switch (e.Message.Type) {
                     case 0xF653:
-                        loggedIn = false; atCharacterSelection = false;
-                        FilterLog.Write("Character logged out."); break;
+                        loggedIn = false;
+                        atCharacterSelection = false;
+                        characterSelectionReadyAt = DateTime.MinValue;
+                        waitingToEnter = false;
+
+                        FilterLog.Write("Character logged out.");
+                        break;
                     case 0xF658:
                         {
                             uint slots = e.Message.Value<uint>("slotCount");
@@ -96,7 +103,16 @@ namespace DoThingsBot.Filter {
                             break;
                         }
                     case 0xF7E1:
-                        if (!loggedIn) { atCharacterSelection = true; FilterLog.Write("Character selection is ready."); } break;
+                        if (!loggedIn && !atCharacterSelection)
+                        {
+                            atCharacterSelection = true;
+                            characterSelectionReadyAt = DateTime.UtcNow;
+
+                            FilterLog.Write(
+                                "Character selection is ready. " +
+                                "Waiting for UI to settle.");
+                        }
+                        break;
                     case 0xF746:
                         atCharacterSelection = false; waitingToEnter = false;
                         if (activeRequest != null && !scheduler.LoginRequested) { scheduler.MarkLoginRequested(); loginRequestedAt = DateTime.UtcNow; }
@@ -142,6 +158,12 @@ namespace DoThingsBot.Filter {
                 }
                 if (!scheduler.Pending) { scheduler.Schedule(activeRequest.CharacterName, activeRequest.DelaySeconds); FilterLog.Write("Countdown started: " + activeRequest.DelaySeconds + "s."); }
                 if (!scheduler.ShouldLogin(atCharacterSelection)) return;
+                if (characterSelectionReadyAt == DateTime.MinValue ||
+                    now - characterSelectionReadyAt <
+                        TimeSpan.FromMilliseconds(CharacterSelectionDelayMs))
+                {
+                    return;
+                }
                 int index = characters.FindIndex(n => string.Equals(n, activeRequest.CharacterName, StringComparison.OrdinalIgnoreCase));
                 if (index < 0 || totalSlots == 0 || index >= totalSlots) { FilterLog.Write("Requested character not found."); ClearRelogRequest(); return; }
                 scheduler.MarkLoginRequested(); loginRequestedAt = now;

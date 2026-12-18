@@ -35,6 +35,7 @@ namespace DoThingsBot.Views {
         public CharactersPage charactersPage;
         public InventoryPage inventoryPage;
         public SkillsPage skillsPage;
+        public AccountDashboardPage accountDashboardPage;
 
         public MainView() {
             try {
@@ -69,6 +70,7 @@ namespace DoThingsBot.Views {
                 charactersPage = new CharactersPage(this);
                 inventoryPage = new InventoryPage(this);
                 skillsPage = new SkillsPage(this);
+                accountDashboardPage = new AccountDashboardPage(this);
             }
             catch (Exception ex) { Util.LogException(ex); }
         }
@@ -89,6 +91,7 @@ namespace DoThingsBot.Views {
             if (!disposed) {
                 if (disposing) {
                     // children
+                    if (accountDashboardPage != null) accountDashboardPage.Dispose();
                     if (skillsPage != null) skillsPage.Dispose();
                     if (inventoryPage != null) inventoryPage.Dispose();
                     if (charactersPage != null) charactersPage.Dispose();

@@ -27,6 +27,8 @@ namespace DoThingsBot {
         public Chat.ChatManager _chatManager;
 
         public Machine _machine;
+        private string activeAccountPortalJobId;
+
 
         public struct PlayerCommand {
             public string PlayerName;
@@ -277,6 +279,30 @@ namespace DoThingsBot {
             {
                 if (e.Command == "cancel")
                     return;
+            }
+
+            if (!skipQueue && AccountReceptionist.IsEnabled)
+            {
+                try
+                {
+                    if (AccountReceptionist.TryHandle(
+                        e.PlayerName,
+                        e.Command,
+                        e.Arguments))
+                    {
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Util.LogException(ex);
+
+                    ChatManager.Tell(
+                        e.PlayerName,
+                        "Unable to process the account request.");
+
+                    return;
+                }
             }
 
             switch (e.Command) {
@@ -1232,6 +1258,10 @@ namespace DoThingsBot {
 
                     _machine.Think();
 
+                    AccountDispatcher.Think(
+                        CanDispatchAccountJob(),
+                        ExecuteAccountPortal);
+
                     Globals.Stats.Think();
                     Globals.StatsView.Think();
                     LostItems.Think();
@@ -1534,5 +1564,232 @@ namespace DoThingsBot {
                     ex.Message);
             }
         }
+
+        private bool CanDispatchAccountJob()
+        {
+            if (!IsLoggedIn ||
+                !isRunning ||
+                _machine == null)
+            {
+                return false;
+            }
+
+            if (!_machine.IsStrictlyIdle())
+                return false;
+
+            if (needsEquipmentCheck)
+                return false;
+
+            if (currentItemBundle != null)
+                return false;
+
+            if (CoreManager.Current.Actions.BusyState != 0)
+                return false;
+
+            if (HasTradeOpen())
+                return false;
+
+            if (queue.Count > 0)
+                return false;
+
+            if (HasPausedJobs())
+                return false;
+
+            if (JobSuspensionManager.HasSuspendedJob())
+                return false;
+
+            if (LoginManager.HasPendingLogin())
+                return false;
+
+            return true;
+        }
+
+        private void ExecuteAccountPortal(AccountJob job)
+        {
+            if (!CanDispatchAccountJob())
+                return;
+
+            if (!Config.Portals.Enabled.Value)
+            {
+                AccountDispatcher.FailJob(
+                    job,
+                    "Portal bot is disabled.");
+
+                return;
+            }
+
+            string command;
+
+            switch (job.Service)
+            {
+                case AccountServiceType.PrimaryPortal:
+
+                    if (!string.Equals(
+                        Config.Portals.PrimaryPortalTieLocation.Value,
+                        job.Argument,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Primary portal destination changed.");
+
+                        return;
+                    }
+
+                    command = "primary";
+                    break;
+
+                case AccountServiceType.SecondaryPortal:
+
+                    if (!string.Equals(
+                        Config.Portals.SecondaryPortalTieLocation.Value,
+                        job.Argument,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Secondary portal destination changed.");
+
+                        return;
+                    }
+
+                    command = "secondary";
+                    break;
+
+                case AccountServiceType.PortalGem:
+
+                    var gems = Config.Portals.PortalGemCommands();
+
+                    if (string.IsNullOrWhiteSpace(job.Command) ||
+                        !gems.ContainsKey(job.Command))
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Portal gem command is no longer configured.");
+
+                        return;
+                    }
+
+                    var gem = gems[job.Command];
+
+                    if (!string.Equals(
+                        gem.Name,
+                        job.Argument,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Portal gem configuration changed.");
+
+                        return;
+                    }
+
+                    if (string.Equals(
+                        gem.Name,
+                        "Facility Hub Portal Gem",
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Personal portal gem is not authorized.");
+
+                        return;
+                    }
+
+                    if (Util.GetItemCount(gem.Name) < 1)
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Portal gem is no longer available.");
+
+                        return;
+                    }
+
+                    // Enable gem execution after the FSM's
+                    // inventory selection has been hardened.
+                    AccountDispatcher.FailJob(
+                        job,
+                        "Automatic gem execution is not enabled yet.");
+
+                    return;
+
+                default:
+                    return;
+            }
+
+            try
+            {
+                activeAccountPortalJobId = job.Id;
+
+                AccountRuntime.Jobs.UpdateStatus(
+                    job.Id,
+                    AccountJobStatus.Running,
+                    "Executing " + command);
+
+                Util.WriteToDebugLog(
+                    $"[AccountDispatcher] Starting " +
+                    $"{job.Id} | {job.Customer} | {command}");
+
+                ProcessCommand(
+                    new ChatCommandEventArgs(
+                        job.Customer,
+                        command,
+                        command),
+                    true);
+            }
+            catch (Exception ex)
+            {
+                activeAccountPortalJobId = null;
+
+                Util.LogException(ex);
+
+                AccountDispatcher.FailJob(
+                    job,
+                    "Unable to start portal FSM.");
+            }
+        }
+
+        public void ReportAccountPortalResult(
+            string customer,
+            bool success,
+            string reason)
+        {
+            if (string.IsNullOrWhiteSpace(
+                activeAccountPortalJobId))
+            {
+                return;
+            }
+
+            var job = AccountRuntime.Jobs.GetActive();
+
+            if (job == null ||
+                job.Id != activeAccountPortalJobId ||
+                job.Status != AccountJobStatus.Running)
+            {
+                return;
+            }
+
+            if (!string.Equals(
+                job.Customer,
+                customer,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            AccountRuntime.Jobs.UpdateStatus(
+                job.Id,
+                success
+                    ? AccountJobStatus.Completed
+                    : AccountJobStatus.Failed,
+                reason);
+
+            Util.WriteToDebugLog(
+                $"[AccountDispatcher] Portal result: " +
+                $"{job.Id} | {success} | {reason}");
+
+            activeAccountPortalJobId = null;
+        }
+
     }
 }

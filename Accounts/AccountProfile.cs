@@ -22,5 +22,6 @@ namespace DoThingsBot.Accounts
         public List<CharacterProfile> Characters
         { get; set; } =
                 new List<CharacterProfile>();
+        public List<AccountJob> Jobs { get; set; } = new List<AccountJob>();
     }
 }

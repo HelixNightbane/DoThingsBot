@@ -67,19 +67,38 @@ namespace DoThingsBot.FSM.States {
         private bool didCastSpell = false;
 
         public void Think(Machine machine) {
-            if (DateTime.UtcNow - firstThought > TimeSpan.FromSeconds(20)) {
+            if (DateTime.UtcNow - firstThought > TimeSpan.FromSeconds(20))
+            {
                 Util.EnsureCombatState(CombatState.Peace);
 
-                ChatManager.Tell(itemBundle.GetOwner(), "Something went wrong, I was unable to summon the portal.");
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    "Something went wrong, I was unable to summon the portal.");
+
+                Globals.DoThingsBot.ReportAccountPortalResult(
+                    itemBundle.GetOwner(),
+                    false,
+                    "Portal summon timed out.");
 
                 itemBundle.SetEquipMode(EquipMode.Idle);
-                machine.ChangeState(new BotEquipItemsState(machine.CurrentState.GetItemBundle()));
+
+                machine.ChangeState(
+                    new BotEquipItemsState(
+                        machine.CurrentState.GetItemBundle()));
+
+                return;
             }
 
             if (DateTime.UtcNow - lastThought > TimeSpan.FromSeconds(2)) {
                 lastThought = DateTime.UtcNow;
 
-                if (bailEarly) {
+                if (bailEarly)
+                {
+                    Globals.DoThingsBot.ReportAccountPortalResult(
+                        itemBundle.GetOwner(),
+                        false,
+                        "Portal validation failed.");
+
                     Finished(machine);
                     return;
                 }

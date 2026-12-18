@@ -18,7 +18,75 @@
             <control progid="DecalControls.StaticText" name="UIGitlabLink" left="65" top="210" width="345" height="20" text="https://github.com/HelixNightbane/DoThingsBot" />
           </control>
         </page>
-      </control>
+
+		  <page label="Account Services">
+			  <control progid="DecalControls.FixedLayout"
+					   name="UIAccountServicesLayout">
+
+				  <control progid="DecalControls.PushButton"
+						   name="UIAccountServicesRefresh"
+						   left="5" top="5" width="100" height="20"
+						   text="Refresh"/>
+
+				  <control progid="DecalControls.List"
+						   name="UIAccountServicesList"
+						   left="5" top="32" width="570" height="290">
+					  <column progid="DecalControls.StaticText" width="145"/>
+					  <column progid="DecalControls.StaticText" width="90"/>
+					  <column progid="DecalControls.StaticText" width="205"/>
+					  <column progid="DecalControls.StaticText" width="115"/>
+				  </control>
+
+			  </control>
+		  </page>
+
+		  <page label="Jobs">
+			  <control progid="DecalControls.FixedLayout"
+					   name="UIAccountJobsLayout">
+
+				  <control progid="DecalControls.PushButton"
+						   name="UIAccountJobsRefresh"
+						   left="5" top="5" width="85" height="20"
+						   text="Refresh"/>
+
+				  <control progid="DecalControls.PushButton"
+						   name="UIAccountJobsPlan"
+						   left="95" top="5" width="100" height="20"
+						   text="Plan Next"/>
+
+				  <control progid="DecalControls.PushButton"
+						   name="UIAccountJobsClaim"
+						   left="200" top="5" width="100" height="20"
+						   text="Claim Next"/>
+
+				  <control progid="DecalControls.PushButton"
+						   name="UIAccountJobsClear"
+						   left="305" top="5" width="120" height="20"
+						   text="Clear History"/>
+				  <control progid="DecalControls.PushButton"
+                             name="UIAccountJobsAuto"
+                             left="430" top="5"
+                             width="140" height="20"
+                             text="Auto Dispatch: OFF"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIAccountJobsStatus"
+						   left="5" top="32" width="570" height="20"
+						   text="No active job."/>
+
+				  <control progid="DecalControls.List"
+						   name="UIAccountJobsList"
+						   left="5" top="60" width="570" height="260">
+					  <column progid="DecalControls.StaticText" width="135"/>
+					  <column progid="DecalControls.StaticText" width="90"/>
+					  <column progid="DecalControls.StaticText" width="175"/>
+					  <column progid="DecalControls.StaticText" width="155"/>
+				  </control>
+
+			  </control>
+		  </page>
+
+	  </control>
     </page>
     <page label="Characters">
       <control progid="DecalControls.Notebook" name="charactersTabView">
