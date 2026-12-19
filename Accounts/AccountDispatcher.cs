@@ -144,7 +144,8 @@ namespace DoThingsBot.Accounts
 
         public static void Think(
             bool safeToDispatch,
-            Action<AccountJob> executePortal)
+            bool safeToSwitch,
+            Action<AccountJob> executeJob)
         {
             if (!AccountRuntime.AutomaticDispatchEnabled)
                 return;
@@ -161,7 +162,7 @@ namespace DoThingsBot.Accounts
                 return;
 
             nextDispatchAtUtc =
-                DateTime.UtcNow.AddSeconds(2);
+                DateTime.UtcNow.AddMilliseconds(500);
 
             var cf = CoreManager.Current.CharacterFilter;
 
@@ -176,7 +177,19 @@ namespace DoThingsBot.Accounts
 
             if (active != null)
             {
-                ProcessActiveJob(active, executePortal);
+                Util.WriteToDebugLog(
+                    $"[DispatchTrace] Active={active.Service} | " +
+                    $"Status={active.Status} | " +
+                    $"Assigned={active.AssignedCharacter} | " +
+                    $"Current={cf.Name}");
+            }
+
+            if (active != null)
+            {
+                ProcessActiveJob(
+                    active,
+                    safeToSwitch,
+                    executeJob);
                 return;
             }
 
@@ -203,13 +216,15 @@ namespace DoThingsBot.Accounts
                 return;
             }
 
-            ReturnToReceptionist();
+            if (safeToSwitch)
+                ReturnToReceptionist();
         }
 
         private static void ProcessActiveJob(
             AccountJob job,
-            Action<AccountJob> executePortal)
-        {
+            bool safeToSwitch,
+            Action<AccountJob> executeJob)
+        { 
             if (!IsSupportedService(job.Service))
             {
                 if (job.Status == AccountJobStatus.Resolving ||
@@ -254,6 +269,7 @@ namespace DoThingsBot.Accounts
 
             if (!correctCharacter)
             {
+                if (!safeToSwitch) return;
                 // A previous switch was requested but did
                 // not reach the intended character.
                 if (job.Status ==
@@ -295,7 +311,11 @@ namespace DoThingsBot.Accounts
                 return;
             }
 
-            executePortal(job);
+            Util.WriteToDebugLog(
+                $"[DispatchTrace] Executing {job.Service} " +
+                $"on {currentCharacter}");
+
+            executeJob(job);
         }
 
         private static void ReturnToReceptionist()

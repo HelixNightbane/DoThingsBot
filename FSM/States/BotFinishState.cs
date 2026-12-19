@@ -33,7 +33,11 @@ namespace DoThingsBot.FSM.States {
             CoreManager.Current.Actions.TradeEnd();
         }
 
-        public void Enter(Machine machine) {
+        public void Enter(Machine machine)
+        {
+            
+            Globals.DoThingsBot.FinishAccountServiceJob(
+                itemBundle);
 
             Globals.DoThingsBot.RequestComponentSnapshot();
 

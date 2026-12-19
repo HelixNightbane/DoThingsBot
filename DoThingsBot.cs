@@ -1257,6 +1257,7 @@ namespace DoThingsBot {
 
                     AccountDispatcher.Think(
                         CanDispatchAccountJob(),
+                        CanSwitchAccountCharacter(),
                         ExecuteAccountJob);
 
                     Globals.Stats.Think();
@@ -1516,6 +1517,55 @@ namespace DoThingsBot {
 
             return false;
         }
+        public void FinishAccountServiceJob(ItemBundle bundle)
+        {
+            if (bundle == null || !bundle.HasOwner())
+                return;
+
+            if (bundle.IsPaused)
+                return;
+
+            if (bundle.GetStolenItems().Count > 0)
+                return;
+
+            if (string.IsNullOrEmpty(activeAccountJobId))
+                return;
+
+            var job = AccountRuntime.Jobs.GetActive();
+
+            if (job == null ||
+                job.Id != activeAccountJobId ||
+                job.Status != AccountJobStatus.Running)
+                return;
+
+            if (!string.Equals(
+                job.Customer,
+                bundle.GetOwner(),
+                StringComparison.OrdinalIgnoreCase))
+                return;
+
+            switch (job.Service)
+            {
+                case AccountServiceType.Tinkering:
+                case AccountServiceType.Buffing:
+                case AccountServiceType.Brilliance:
+                    break;
+
+                default:
+                    return;
+            }
+
+            AccountRuntime.Jobs.UpdateStatus(
+                job.Id,
+                AccountJobStatus.Completed,
+                $"{job.Service} session finished.");
+
+            Util.WriteToDebugLog(
+                $"[AccountDispatcher] Completed " +
+                $"{job.Id} | {job.Service} | {job.Customer}");
+
+            activeAccountJobId = null;
+        }
         public void RequestComponentSnapshot()
         {
             var requestedAt = DateTime.UtcNow.AddSeconds(2);
@@ -1562,43 +1612,55 @@ namespace DoThingsBot {
             }
         }
 
+        private DateTime nextDispatchDiagnosticUtc =
+    DateTime.MinValue;
+
         private bool CanDispatchAccountJob()
         {
-            if (!IsLoggedIn ||
-                !isRunning ||
-                _machine == null)
+            string reason = null;
+
+            if (!IsLoggedIn)
+                reason = "Not logged in";
+            else if (!isRunning)
+                reason = "Bot not running";
+            else if (_machine == null)
+                reason = "Machine is null";
+            else if (!_machine.IsStrictlyIdle())
+                reason = "FSM not strictly idle";
+            else if (currentItemBundle != null)
+                reason = "Current item bundle exists";
+            else if (CoreManager.Current.Actions.BusyState != 0)
+                reason = "Character busy";
+            else if (HasTradeOpen())
+                reason = "Trade open";
+            else if (queue.Count > 0)
+                reason = "Legacy queue not empty";
+            else if (HasPausedJobs())
+                reason = "Paused jobs exist";
+            else if (JobSuspensionManager.HasSuspendedJob())
+                reason = "Suspended job exists";
+            else if (LoginManager.HasPendingLogin())
+                reason = "Pending login request";
+
+            if (DateTime.UtcNow >= nextDispatchDiagnosticUtc)
             {
-                return false;
+                nextDispatchDiagnosticUtc =
+                    DateTime.UtcNow.AddSeconds(5);
+
+                Util.WriteToDebugLog(
+                    $"[DispatchCheck] " +
+                    $"Auto={AccountRuntime.AutomaticDispatchEnabled} | " +
+                    $"Multi={AccountProfileManager.Current?.MultiCharacterEnabled} | " +
+                    $"NeedsEquipment={needsEquipmentCheck} | " +
+                    $"Result={reason ?? "READY"}");
             }
 
-            if (!_machine.IsStrictlyIdle())
-                return false;
-
-            if (needsEquipmentCheck)
-                return false;
-
-            if (currentItemBundle != null)
-                return false;
-
-            if (CoreManager.Current.Actions.BusyState != 0)
-                return false;
-
-            if (HasTradeOpen())
-                return false;
-
-            if (queue.Count > 0)
-                return false;
-
-            if (HasPausedJobs())
-                return false;
-
-            if (JobSuspensionManager.HasSuspendedJob())
-                return false;
-
-            if (LoginManager.HasPendingLogin())
-                return false;
-
-            return true;
+            return reason == null;
+        }
+        private bool CanSwitchAccountCharacter()
+        {
+            return CanDispatchAccountJob() &&
+                   !needsEquipmentCheck;
         }
 
         internal bool TryCancelActiveAccountJob(out string reason)
