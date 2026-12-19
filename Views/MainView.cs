@@ -36,6 +36,7 @@ namespace DoThingsBot.Views {
         public InventoryPage inventoryPage;
         public SkillsPage skillsPage;
         public AccountDashboardPage accountDashboardPage;
+        public PortalGemsPage portalGemsPage;
 
         public MainView() {
             try {
@@ -68,6 +69,7 @@ namespace DoThingsBot.Views {
                 navPage = new NavPage(this);
                 charactersPage = new CharactersPage(this);
                 portalsPage = new PortalsPage(this);
+                portalGemsPage = new PortalGemsPage(this);
                 inventoryPage = new InventoryPage(this);
                 skillsPage = new SkillsPage(this);
                 accountDashboardPage = new AccountDashboardPage(this);
@@ -94,6 +96,7 @@ namespace DoThingsBot.Views {
                     if (accountDashboardPage != null) accountDashboardPage.Dispose();
                     if (skillsPage != null) skillsPage.Dispose();
                     if (inventoryPage != null) inventoryPage.Dispose();
+                    if (portalGemsPage != null) portalGemsPage.Dispose();
                     if (portalsPage != null) portalsPage.Dispose();
                     if (charactersPage != null) charactersPage.Dispose();
                     if (navPage != null) navPage.Dispose();

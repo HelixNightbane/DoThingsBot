@@ -61,7 +61,7 @@ namespace DoThingsBot.Accounts
                     Config.Portals.PortalGems.Value),
 
                 PortalGemLowCount =
-                    Config.Portals.PortalGemLowCount.Value
+                    Config.Portals.ActivePortalGemLowCount()
             };
         }
         public static CharacterPortalConfiguration Active

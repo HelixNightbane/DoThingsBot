@@ -70,8 +70,8 @@ namespace DoThingsBot.Accounts
                     "LifeMagic");
 
                 AddBrilliance(entries, character, online);
-                
-                AddPortals(entries, character, online,account.MultiCharacterEnabled);
+
+                AddPortals(entries, character, online, account);
 
                 AddStock(entries, character, online);
             }
@@ -242,8 +242,10 @@ namespace DoThingsBot.Accounts
             List<AccountServiceEntry> entries,
             CharacterProfile character,
             bool online,
-            bool multiCharacterEnabled)
+            AccountProfile account)
         {
+            bool multiCharacterEnabled = account.MultiCharacterEnabled;
+
             if (!character.HasService(BotService.Portals))
                 return;
 
@@ -277,10 +279,8 @@ namespace DoThingsBot.Accounts
                 configuration?.SecondaryPortalHeading
                     ?? snapshot?.SecondaryPortalHeading);
 
-            AddSupplyServices(
-                entries, character, online,
-                SupplyCategory.PortalGems,
-                AccountServiceType.PortalGem);
+            AddPortalGemServices(
+                entries, character, online, account);
         }
 
         private static void AddPortalTie(
@@ -428,5 +428,78 @@ namespace DoThingsBot.Accounts
                 entries.Add(entry);
             }
         }
+
+        private static void AddPortalGemServices(
+            List<AccountServiceEntry> entries,
+            CharacterProfile character,
+            bool online,
+            AccountProfile account)
+        {
+            var commands = account.MultiCharacterEnabled
+                ? Config.Portals.ParsePortalGemCommands(
+                    account.PortalGems)
+                : Config.Portals.PortalGemCommands();
+
+            if (commands.Count == 0)
+            {
+                var missing = Create(
+                    character,
+                    online,
+                    AccountServiceType.PortalGem);
+
+                SetUnavailable(
+                    missing,
+                    ServiceAvailability.NotConfigured,
+                    "No configured portal gem commands.");
+
+                entries.Add(missing);
+                return;
+            }
+
+            foreach (var command in commands)
+            {
+                var gem = command.Value;
+
+                var entry = Create(
+                    character,
+                    online,
+                    AccountServiceType.PortalGem);
+
+                entry.Command = command.Key;
+                entry.ItemName = gem.Name;
+                entry.Destination = gem.Name;
+                entry.Heading = gem.Heading;
+
+                var snapshot = character.SupplySnapshot;
+
+                if (snapshot == null)
+                {
+                    SetUnavailable(
+                        entry,
+                        ServiceAvailability.NeedsScan,
+                        "Portal gem inventory not scanned.");
+                }
+                else
+                {
+                    entry.LastScanUtc = snapshot.CapturedAtUtc;
+
+                    entry.Quantity =
+                        AccountPortalGemInventory.GetCount(
+                            character,
+                            gem.Name);
+
+                    if (entry.Quantity < 1)
+                    {
+                        SetUnavailable(
+                            entry,
+                            ServiceAvailability.MissingSupplies,
+                            "No portal gems in last inventory scan.");
+                    }
+                }
+
+                entries.Add(entry);
+            }
+        }
+
     }
 }

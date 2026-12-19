@@ -24,12 +24,10 @@ namespace DoThingsBot.Views.Pages
         private readonly HudTextBox secondaryCommand;
         private readonly HudTextBox secondaryHeading;
         private readonly HudTextBox secondaryDescription;
+        private readonly HudList roster;
 
-        private readonly HudTextBox gemLowCount;
-        private readonly HudTextBox gemCommand;
-        private readonly HudTextBox gemHeading;
-        private readonly HudButton addGem;
-        private readonly HudList gemList;
+        private readonly List<string> rowNames =
+            new List<string>();
 
         private string editingCharacter;
         private Guid? editingAccountId;
@@ -78,24 +76,11 @@ namespace DoThingsBot.Views.Pages
             secondaryDescription = GetControl<HudTextBox>(
                 "UISecondaryPortalDescription");
 
-            gemLowCount = GetControl<HudTextBox>(
-                "UIPortalGemLowCount");
+            roster = GetControl<HudList>(
+      "UIPortalRosterList");
 
-            gemCommand = GetControl<HudTextBox>(
-                "UIPortalGemAddCommandText");
-
-            gemHeading = GetControl<HudTextBox>(
-                "UIPortalGemAddHeadingText");
-
-            addGem = GetControl<HudButton>(
-                "UIPortalGemAddSelected");
-
-            gemList = GetControl<HudList>(
-                "UIPortalGemCommands");
-
+            roster.Click += Roster_Click;
             save.Hit += Save_Hit;
-            addGem.Hit += AddGem_Hit;
-            gemList.Click += GemList_Click;
 
             mainView.charactersPage.SelectedCharacterChanged
                 += CharacterChanged;
@@ -118,6 +103,7 @@ namespace DoThingsBot.Views.Pages
 
         private void CharacterChanged(string characterName)
         {
+            editingCharacter = characterName;
             Refresh();
         }
 
@@ -131,10 +117,22 @@ namespace DoThingsBot.Views.Pages
             editingAccountMode = AccountMode;
             editingAccountId = account?.AccountId;
 
-            editingCharacter = AccountMode
-                ? mainView.charactersPage.SelectedCharacterName
-                    ?? CurrentCharacter
-                : CurrentCharacter;
+            if (!AccountMode)
+            {
+                editingCharacter = CurrentCharacter;
+            }
+            else if (string.IsNullOrWhiteSpace(editingCharacter) ||
+                !account.Characters.Any(c =>
+                    c.IsPresent &&
+                    string.Equals(
+                        c.Name,
+                        editingCharacter,
+                        StringComparison.OrdinalIgnoreCase)))
+            {
+                editingCharacter = CurrentCharacter;
+            }
+
+            RefreshRoster();
 
             selectedName.Text =
                 "Portals: " + editingCharacter;
@@ -197,7 +195,6 @@ namespace DoThingsBot.Views.Pages
                 ? ""
                 : "Log into this character once to migrate settings.";
 
-            RefreshGems();
         }
 
         private bool ValidateEditingContext()
@@ -280,17 +277,6 @@ namespace DoThingsBot.Views.Pages
                     return;
                 }
 
-                int lowCount = 0;
-
-                if (IsCurrentCharacter &&
-                    (!int.TryParse(
-                        gemLowCount.Text, out lowCount)
-                        || lowCount < 0))
-                {
-                    status.Text = "Invalid gem low count.";
-                    return;
-                }
-
                 if (AccountMode)
                 {
                     AccountProfileManager.UpdatePortalConfiguration(
@@ -343,12 +329,6 @@ namespace DoThingsBot.Views.Pages
                         sHeading;
                 }
 
-                if (IsCurrentCharacter)
-                {
-                    Config.Portals.PortalGemLowCount.Value =
-                        lowCount;
-                }
-
                 status.Text =
                     "Saved portal configuration for " +
                     editingCharacter;
@@ -364,187 +344,6 @@ namespace DoThingsBot.Views.Pages
             }
         }
 
-        private void RefreshGems()
-        {
-            gemList.ClearRows();
-            gemRows.Clear();
-
-            bool local = IsCurrentCharacter;
-
-            addGem.Visible = local;
-            gemCommand.Visible = local;
-            gemHeading.Visible = local;
-            gemLowCount.Visible = local;
-
-            if (!local)
-                return;
-
-            gemLowCount.Text =
-                Config.Portals.PortalGemLowCount.Value.ToString();
-
-            foreach (var entry in Config.Portals.PortalGemCommands())
-            {
-                var row = gemList.AddRow();
-
-                ((HudStaticText)row[0]).Text =
-                    entry.Key;
-
-                ((HudPictureBox)row[1]).Image =
-                    entry.Value.Icon + 0x6000000;
-
-                ((HudStaticText)row[2]).Text =
-                    entry.Value.Name;
-
-                ((HudStaticText)row[3]).Text =
-                    entry.Value.Heading.ToString();
-
-                ((HudPictureBox)row[4]).Image =
-                    4600 + 0x6000000;
-
-                gemRows.Add(entry.Key);
-            }
-        }
-
-        private void AddGem_Hit(object sender, EventArgs e)
-        {
-            try
-            {
-                if (!ValidateEditingContext() ||
-                    !IsCurrentCharacter)
-                    return;
-
-                string command =
-                    gemCommand.Text.Trim().ToLowerInvariant();
-
-                if (string.IsNullOrEmpty(command) ||
-                    !ValidCommand(command))
-                {
-                    status.Text = "Invalid gem command.";
-                    return;
-                }
-
-                if (!ValidHeading(
-                    gemHeading.Text, out int heading))
-                {
-                    status.Text = "Invalid gem heading.";
-                    return;
-                }
-
-                int selectedId =
-                    Globals.Core.Actions.CurrentSelection;
-
-                var inventory =
-                    Globals.Core.WorldFilter.GetInventory();
-
-                string entry = null;
-
-                try
-                {
-                    foreach (var item in inventory)
-                    {
-                        if (item == null ||
-                            item.Id != selectedId)
-                            continue;
-
-                        if (item.Name.IndexOf(
-                            "Portal Gem",
-                            StringComparison.OrdinalIgnoreCase) < 0 ||
-                            item.Name.IndexOf(
-                            "Facility Hub",
-                            StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            status.Text =
-                                "Select an eligible portal gem.";
-
-                            return;
-                        }
-
-                        entry = string.Format(
-                            "{0}|{1}|{2}|{3}",
-                            command,
-                            item.Name,
-                            heading,
-                            item.Icon);
-
-                        break;
-                    }
-                }
-                finally
-                {
-                    inventory.Dispose();
-                }
-
-                if (entry == null)
-                {
-                    status.Text =
-                        "Select a portal gem in your inventory.";
-
-                    return;
-                }
-
-                var entries = new List<string>(
-                    Config.Portals.PortalGems.Value);
-
-                entries.RemoveAll(x =>
-                    string.Equals(
-                        x.Split('|')[0],
-                        command,
-                        StringComparison.OrdinalIgnoreCase));
-
-                entries.Add(entry);
-
-                Config.Portals.PortalGems.Value = entries;
-
-                gemCommand.Text = "";
-                gemHeading.Text = "0";
-
-                RefreshGems();
-
-                status.Text = "Portal gem saved.";
-            }
-            catch (Exception ex)
-            {
-                status.Text = ex.Message;
-                Util.LogException(ex);
-            }
-        }
-
-        private void GemList_Click(
-            object sender, int row, int col)
-        {
-            try
-            {
-                if (!ValidateEditingContext() ||
-                    !IsCurrentCharacter ||
-                    col != 4 ||
-                    row < 0 ||
-                    row >= gemRows.Count)
-                    return;
-
-                string command = gemRows[row];
-
-                var entries = new List<string>(
-                    Config.Portals.PortalGems.Value);
-
-                entries.RemoveAll(x =>
-                    string.Equals(
-                        x.Split('|')[0],
-                        command,
-                        StringComparison.OrdinalIgnoreCase));
-
-                Config.Portals.PortalGems.Value = entries;
-
-                RefreshGems();
-
-                status.Text = "Portal gem removed.";
-            }
-            catch (Exception ex)
-            {
-                status.Text = ex.Message;
-                Util.LogException(ex);
-            }
-        }
-
         public void Dispose()
         {
             if (disposed)
@@ -552,9 +351,8 @@ namespace DoThingsBot.Views.Pages
 
             disposed = true;
 
+            roster.Click -= Roster_Click;
             save.Hit -= Save_Hit;
-            addGem.Hit -= AddGem_Hit;
-            gemList.Click -= GemList_Click;
 
             mainView.charactersPage.SelectedCharacterChanged
                 -= CharacterChanged;
@@ -571,6 +369,57 @@ namespace DoThingsBot.Views.Pages
                     "[PortalsPage] Failed to load control: " + name,
                     ex);
             }
+        }
+        private void RefreshRoster()
+        {
+            roster.ClearRows();
+            rowNames.Clear();
+
+            var account = AccountProfileManager.Current;
+
+            var names = AccountMode && account != null
+                ? account.Characters
+                    .Where(c => c.IsPresent)
+                    .Select(c => c.Name)
+                    .OrderBy(n => n)
+                    .ToList()
+                : new List<string> { CurrentCharacter };
+
+            foreach (string name in names)
+            {
+                bool online = string.Equals(
+                    name,
+                    CurrentCharacter,
+                    StringComparison.OrdinalIgnoreCase);
+
+                bool selected = string.Equals(
+                    name,
+                    editingCharacter,
+                    StringComparison.OrdinalIgnoreCase);
+
+                var row = roster.AddRow();
+
+                ((HudStaticText)row[0]).Text =
+                    (selected ? ">" : "") +
+                    (online ? "*" : "");
+
+                ((HudStaticText)row[1]).Text = name;
+
+                rowNames.Add(name);
+            }
+        }
+
+        private void Roster_Click(
+            object sender, int row, int col)
+        {
+            if (disposed ||
+                row < 0 ||
+                row >= rowNames.Count)
+                return;
+
+            editingCharacter = rowNames[row];
+
+            Refresh();
         }
     }
 }

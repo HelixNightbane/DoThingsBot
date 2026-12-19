@@ -148,6 +148,12 @@ namespace DoThingsBot.Accounts
                         currentCharacter);
                 }
 
+                MigratePortalGems(
+                    profile,
+                    currentCharacter,
+                    Config.Portals.PortalGems.Value,
+                    Config.Portals.ActivePortalGemLowCount());
+
                 AccountProfileStore.Save(profile);
 
                 return profile;
@@ -639,6 +645,117 @@ namespace DoThingsBot.Accounts
                 }
 
                 update(character.PortalConfiguration);
+            });
+        }
+
+        private static void MigratePortalGems(
+            AccountProfile profile,
+            string characterName,
+            IEnumerable<string> entries,
+            int lowCount)
+        {
+            if (profile.PortalGems == null)
+                profile.PortalGems = new List<string>();
+
+            if (profile.PortalGemMigratedCharacters == null)
+                profile.PortalGemMigratedCharacters =
+                    new List<string>();
+
+            if (profile.PortalGemMigratedCharacters.Any(n =>
+                string.Equals(
+                    n,
+                    characterName,
+                    StringComparison.OrdinalIgnoreCase)))
+                return;
+
+            if (profile.PortalGemMigratedCharacters.Count == 0)
+                profile.PortalGemLowCount = Math.Max(0, lowCount);
+
+            bool conflict = false;
+
+            foreach (string entry in
+                entries ?? Enumerable.Empty<string>())
+            {
+                if (string.IsNullOrWhiteSpace(entry))
+                    continue;
+
+                var parts = entry.Split('|');
+
+                if (parts.Length != 4 ||
+                    string.IsNullOrWhiteSpace(parts[0]) ||
+                    string.IsNullOrWhiteSpace(parts[1]))
+                    continue;
+
+                if (parts[1].IndexOf(
+                    "Facility Hub",
+                    StringComparison.OrdinalIgnoreCase) >= 0)
+                    continue;
+
+                if (!int.TryParse(parts[2], out int heading) ||
+                    heading < 0 || heading > 360 ||
+                    !int.TryParse(parts[3], out int icon))
+                    continue;
+
+                string command =
+                    parts[0].Trim().ToLowerInvariant();
+
+                if (command.Any(char.IsWhiteSpace))
+                    continue;
+
+                var existing = profile.PortalGems
+                    .FirstOrDefault(x =>
+                        string.Equals(
+                            x.Split('|')[0],
+                            command,
+                            StringComparison.OrdinalIgnoreCase));
+
+                string normalized = string.Format(
+                    "{0}|{1}|{2}|{3}",
+                    command,
+                    parts[1].Trim(),
+                    heading % 360,
+                    icon);
+
+                if (existing == null)
+                {
+                    profile.PortalGems.Add(normalized);
+
+                    Util.WriteToDebugLog(
+                        "[AccountGems] Migrated " +
+                        command + " from " + characterName);
+                }
+                else if (!string.Equals(
+                    existing,
+                    normalized,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    conflict = true;
+
+                    Util.WriteToDebugLog(
+                        "[AccountGems] Conflicting command '" +
+                        command + "' on " + characterName +
+                        ". Existing configuration retained.");
+                }
+            }
+
+            if (!conflict)
+            {
+                profile.PortalGemMigratedCharacters.Add(
+                    characterName);
+            }
+        }
+        public static void UpdatePortalGems(
+    Action<AccountProfile> update)
+        {
+            if (update == null)
+                throw new ArgumentNullException(nameof(update));
+
+            Update(profile =>
+            {
+                if (profile.PortalGems == null)
+                    profile.PortalGems = new List<string>();
+
+                update(profile);
             });
         }
     }

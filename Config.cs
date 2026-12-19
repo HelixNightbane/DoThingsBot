@@ -378,7 +378,8 @@ namespace DoThingsBot {
             }
         }
 
-        public static class Portals {
+        public static class Portals
+        {
             public static Setting<bool> Enabled;
 
             public static Setting<string> PrimaryPortalTieLocation;
@@ -392,10 +393,12 @@ namespace DoThingsBot {
             public static Setting<List<string>> PortalGems;
             public static Setting<int> PortalGemLowCount;
 
-            static Portals() {
+            static Portals()
+            {
             }
 
-            public static void Init() {
+            public static void Init()
+            {
                 Enabled = new Setting<bool>("Config/Portals/Enabled", "Enable portal bot functionality", false);
 
                 PrimaryPortalTieLocation = new Setting<string>("Config/Portals/PrimaryPortalTieLocation", "Your primary portal tie location (eg: Temple of Enlightenment)", "Somewhere");
@@ -413,50 +416,98 @@ namespace DoThingsBot {
                 SecondaryPortalHeading.Validate += ValidateHeading;
             }
 
-            internal static List<string> GetUniqueGemNames() {
-                var names = new List<string>();
 
-                foreach (var gem in PortalGems.Value) {
-                    var name = gem.Split('|')[1];
-                    if (!names.Contains(name)) {
-                        names.Add(name);
+            public static List<string> ActivePortalGemEntries()
+            {
+                var account = Accounts.AccountProfileManager.Current;
+
+                if (account != null && account.MultiCharacterEnabled)
+                {
+                    return new List<string>(
+                        account.PortalGems ?? new List<string>());
+                }
+
+                return new List<string>(PortalGems.Value);
+            }
+
+            public static int ActivePortalGemLowCount()
+            {
+                var account = Accounts.AccountProfileManager.Current;
+
+                return account != null && account.MultiCharacterEnabled
+                    ? account.PortalGemLowCount
+                    : PortalGemLowCount.Value;
+            }
+
+            internal static List<string> GetUniqueGemNames()
+            {
+                return PortalGemCommands()
+                    .Values
+                    .Select(g => g.Name)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            }
+
+            public static string[] GetValidPortalGemCommands()
+            {
+                return PortalGemCommands().Keys.ToArray();
+            }
+
+            public static Dictionary<string, PortalGem> PortalGemCommands()
+            {
+                return ParsePortalGemCommands(
+                    ActivePortalGemEntries());
+            }
+
+            public static Dictionary<string, PortalGem> ParsePortalGemCommands(
+                IEnumerable<string> entries)
+            {
+                var commands = new Dictionary<string, PortalGem>(
+                    StringComparer.OrdinalIgnoreCase);
+
+                foreach (string entry in
+                    entries ?? Enumerable.Empty<string>())
+                {
+                    if (string.IsNullOrWhiteSpace(entry))
+                        continue;
+
+                    var parts = entry.Split('|');
+
+                    if (parts.Length != 4)
+                        continue;
+
+                    string command = parts[0].Trim().ToLowerInvariant();
+                    string name = parts[1].Trim();
+
+                    if (string.IsNullOrWhiteSpace(command) ||
+                        string.IsNullOrWhiteSpace(name) ||
+                        command.Any(char.IsWhiteSpace))
+                        continue;
+
+                    if (string.Equals(
+                        name,
+                        "Facility Hub Portal Gem",
+                        StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (!int.TryParse(parts[2], out int heading) ||
+                        heading < 0 || heading > 360 ||
+                        !int.TryParse(parts[3], out int icon))
+                        continue;
+
+                    if (!commands.ContainsKey(command))
+                    {
+                        commands.Add(
+                            command,
+                            new PortalGem(name, heading % 360, icon));
                     }
                 }
 
-                return names;
-            }
-
-            public static string[] GetValidPortalGemCommands() {
-                var commands = new List<string>();
-                var portalGemCommands = PortalGemCommands();
-
-                foreach (var command in portalGemCommands) {
-                    commands.Add(command.Key);
-                }
-
-                return commands.ToArray();
-            }
-
-            public static Dictionary<string, PortalGem> PortalGemCommands() {
-                var portalGemCommands = new Dictionary<string, PortalGem>();
-                foreach (var portalGemEntry in PortalGems.Value) {
-                    var parts = portalGemEntry.Split('|');
-                    if (parts.Length != 4) continue;
-
-                    if (!portalGemCommands.ContainsKey(parts[0])) {
-                        int heading = 0;
-                        int icon = 0;
-
-                        if (Int32.TryParse(parts[2], out heading) && Int32.TryParse(parts[3], out icon)) {
-                            portalGemCommands.Add(parts[0].ToLower(), new PortalGem(parts[1], heading, icon));
-                        }
-                    }
-                }
-
-                return portalGemCommands;
+                return commands;
             }
         }
-        public static class Stock
+
+            public static class Stock
         {
             public static Setting<bool> Enabled;
 

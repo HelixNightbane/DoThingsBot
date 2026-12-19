@@ -646,7 +646,7 @@ namespace DoThingsBot {
 
                     var gems = Config.Portals.GetUniqueGemNames();
                     foreach (var gem in gems) {
-                        var lowCount = Config.Portals.PortalGemLowCount.Value;
+                        var lowCount = Config.Portals.ActivePortalGemLowCount();
                         var count = Util.GetItemCount(gem);
                         comps.Add($"{gem}: {count}");
                     }

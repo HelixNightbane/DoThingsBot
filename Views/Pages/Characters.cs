@@ -293,6 +293,7 @@ namespace DoThingsBot.Views.Pages
             });
 
             Globals.MainView?.portalsPage?.Refresh();
+            Globals.MainView?.portalGemsPage?.Refresh();
         }
 
         private void CharacterEnabled_Change(

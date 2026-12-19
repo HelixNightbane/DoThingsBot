@@ -57,7 +57,7 @@ namespace DoThingsBot.Lib {
 
             var gems = Config.Portals.GetUniqueGemNames();
             foreach (var gem in gems) {
-                var min = Config.Portals.PortalGemLowCount.Value;
+                var min = Config.Portals.ActivePortalGemLowCount();
                 if (min >= 0 && Util.GetItemCount(gem) <= min) {
                     return true;
                 }
@@ -97,7 +97,7 @@ namespace DoThingsBot.Lib {
 
             var gems = Config.Portals.GetUniqueGemNames();
             foreach (var gem in gems) {
-                var min = Config.Portals.PortalGemLowCount.Value;
+                var min = Config.Portals.ActivePortalGemLowCount();
 
                 if (min <= 0) continue;
                 
