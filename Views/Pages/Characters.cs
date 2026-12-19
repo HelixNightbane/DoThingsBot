@@ -25,6 +25,9 @@ namespace DoThingsBot.Views.Pages
             new List<string>();
 
         private string selectedCharacter;
+        public string SelectedCharacterName => selectedCharacter;
+
+        public event Action<string> SelectedCharacterChanged;
         private bool refreshing;
         private bool disposed;
 
@@ -267,6 +270,8 @@ namespace DoThingsBot.Views.Pages
             status.Text = "";
 
             Refresh();
+
+            SelectedCharacterChanged?.Invoke(selectedCharacter);
         }
 
         private void MultiCharacter_Change(
@@ -286,6 +291,8 @@ namespace DoThingsBot.Views.Pages
                 AccountProfileManager
                     .SetMultiCharacterEnabled(enabled);
             });
+
+            Globals.MainView?.portalsPage?.Refresh();
         }
 
         private void CharacterEnabled_Change(

@@ -806,7 +806,7 @@ namespace DoThingsBot {
                     }
 
                     // portal alternative (extra) commands
-                    if (e.Command == Config.Portals.PrimaryPortalExtraCommand.Value || e.Command == Config.Portals.SecondaryPortalExtraCommand.Value) {
+                    if (e.Command == CharacterPortalConfiguration.Active.PrimaryPortalCommand || e.Command == CharacterPortalConfiguration.Active.SecondaryPortalCommand) {
                         if (!Config.Portals.Enabled.Value) {
                             ChatManager.Tell(e.PlayerName, "My portal bot functionality is currently disabled, sorry!");
                             return;
@@ -819,7 +819,7 @@ namespace DoThingsBot {
 
                             CraftMode portalMode;
 
-                            if (e.Command == Config.Portals.PrimaryPortalExtraCommand.Value) {
+                            if (e.Command == CharacterPortalConfiguration.Active.PrimaryPortalCommand) {
                                 portalMode = CraftMode.PrimaryPortal;
                             }
                             else {
@@ -942,8 +942,8 @@ namespace DoThingsBot {
 
             if (string.IsNullOrEmpty(arguments)) {
                 ChatManager.Tell(playerName, String.Format("I am currently tied to {0} and {1}. '/t {2}, primary' for {0}. '/t {2}, secondary' for {1}",
-                    Config.Portals.PrimaryPortalTieLocation.Value,
-                    Config.Portals.SecondaryPortalTieLocation.Value,
+                    CharacterPortalConfiguration.Active.PrimaryPortalLocation,
+                    CharacterPortalConfiguration.Active.SecondaryPortalLocation,
                     CoreManager.Current.CharacterFilter.Name));
 
                 var validPortalCommands = Config.Portals.GetValidPortalGemCommands();
@@ -954,11 +954,11 @@ namespace DoThingsBot {
             else {
                 string willSummon = "";
 
-                if (arguments == Config.Portals.PrimaryPortalExtraCommand.Value) {
-                    willSummon = Config.Portals.PrimaryPortalTieLocation.Value;
+                if (arguments == CharacterPortalConfiguration.Active.PrimaryPortalCommand) {
+                    willSummon = CharacterPortalConfiguration.Active.PrimaryPortalLocation;
                 }
-                else if (arguments == Config.Portals.SecondaryPortalExtraCommand.Value) {
-                    willSummon = Config.Portals.PrimaryPortalTieLocation.Value;
+                else if (arguments == CharacterPortalConfiguration.Active.SecondaryPortalCommand) {
+                    willSummon = CharacterPortalConfiguration.Active.SecondaryPortalLocation;
                 }
                 else if (Config.Portals.PortalGemCommands().ContainsKey(arguments)) {
                     willSummon = Config.Portals.PortalGemCommands()[arguments].Name;
@@ -1884,7 +1884,7 @@ namespace DoThingsBot {
                 case AccountServiceType.PrimaryPortal:
 
                     if (!string.Equals(
-                        Config.Portals.PrimaryPortalTieLocation.Value,
+                        CharacterPortalConfiguration.Active.PrimaryPortalLocation,
                         job.Argument,
                         StringComparison.OrdinalIgnoreCase))
                     {
@@ -1901,7 +1901,7 @@ namespace DoThingsBot {
                 case AccountServiceType.SecondaryPortal:
 
                     if (!string.Equals(
-                        Config.Portals.SecondaryPortalTieLocation.Value,
+                        CharacterPortalConfiguration.Active.SecondaryPortalLocation,
                         job.Argument,
                         StringComparison.OrdinalIgnoreCase))
                     {

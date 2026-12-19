@@ -136,6 +136,18 @@ namespace DoThingsBot.Accounts
                 profile.LastRosterSeenUtc =
                     roster.CapturedAtUtc;
 
+                var loggedInCharacter = FindCharacter(profile, currentCharacter);
+
+                if (loggedInCharacter.PortalConfiguration == null)
+                {
+                    loggedInCharacter.PortalConfiguration =
+                        CharacterPortalConfiguration.FromLocalConfig();
+
+                    Util.WriteToDebugLog(
+                        "[AccountPortals] Migrated portal configuration for " +
+                        currentCharacter);
+                }
+
                 AccountProfileStore.Save(profile);
 
                 return profile;
@@ -590,6 +602,43 @@ namespace DoThingsBot.Accounts
             Update(account =>
             {
                 account.AutomaticDispatchEnabled = enabled;
+            });
+        }
+        public static CharacterPortalConfiguration GetPortalConfiguration(string characterName)
+        {
+            if (Current == null)
+                return null;
+
+            return FindCharacter(Current, characterName)
+                .PortalConfiguration;
+        }
+
+        public static void UpdatePortalConfiguration(
+            string characterName,
+            Action<CharacterPortalConfiguration> update)
+        {
+            if (update == null)
+                throw new ArgumentNullException(nameof(update));
+
+            Update(profile =>
+            {
+                var character = FindCharacter(
+                    profile, characterName);
+
+                if (!character.IsPresent)
+                {
+                    throw new InvalidOperationException(
+                        "Character is missing from the account.");
+                }
+
+                if (character.PortalConfiguration == null)
+                {
+                    throw new InvalidOperationException(
+                        "Character portal configuration has " +
+                        "not been migrated.");
+                }
+
+                update(character.PortalConfiguration);
             });
         }
     }

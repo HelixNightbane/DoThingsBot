@@ -4,6 +4,7 @@ using DoThingsBot.Chat;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using DoThingsBot.Accounts;
 
 namespace DoThingsBot.FSM.States {
     class BotSummonPortalState : IBotState {
@@ -12,22 +13,25 @@ namespace DoThingsBot.FSM.States {
         private ItemBundle itemBundle;
         private WorldObject portalGemObject;
         private bool bailEarly = false;
+        private CharacterPortalConfiguration portalConfiguration;
 
         public BotSummonPortalState(ItemBundle items) {
             itemBundle = items;
         }
 
         public void Enter(Machine machine) {
+            portalConfiguration = CharacterPortalConfiguration.Active;
+
             if (itemBundle.GetCraftMode() == CraftMode.PrimaryPortal) {
-                CoreManager.Current.Actions.FaceHeading(Config.Portals.PrimaryPortalHeading.Value, true);
-                ChatManager.Tell(itemBundle.GetOwner(), String.Format("I am summoning a portal to {0}.", Config.Portals.PrimaryPortalTieLocation.Value));
-                ChatManager.Say(String.Format("I am summoning a portal to {0}.", Config.Portals.PrimaryPortalTieLocation.Value));
+                CoreManager.Current.Actions.FaceHeading(portalConfiguration.PrimaryPortalHeading, true);
+                ChatManager.Tell(itemBundle.GetOwner(), String.Format("I am summoning a portal to {0}.", portalConfiguration.PrimaryPortalLocation));
+                ChatManager.Say(String.Format("I am summoning a portal to {0}.", portalConfiguration.PrimaryPortalLocation));
 
             }
             else if (itemBundle.GetCraftMode() == CraftMode.SecondaryPortal) {
-                CoreManager.Current.Actions.FaceHeading(Config.Portals.SecondaryPortalHeading.Value, true);
-                ChatManager.Tell(itemBundle.GetOwner(), String.Format("I am summoning a portal to {0}.", Config.Portals.SecondaryPortalTieLocation.Value));
-                ChatManager.Say(String.Format("I am summoning a portal to {0}.", Config.Portals.SecondaryPortalTieLocation.Value));
+                CoreManager.Current.Actions.FaceHeading(portalConfiguration.SecondaryPortalHeading, true);
+                ChatManager.Tell(itemBundle.GetOwner(), String.Format("I am summoning a portal to {0}.", portalConfiguration.SecondaryPortalLocation));
+                ChatManager.Say(String.Format("I am summoning a portal to {0}.", portalConfiguration.SecondaryPortalLocation));
             }
             else {
                 var portalGemCommands = Config.Portals.PortalGemCommands();
@@ -138,7 +142,7 @@ namespace DoThingsBot.FSM.States {
                 // make sure we are in peace mode
                 if (!Util.EnsureCombatState(CombatState.Peace)) return;
 
-                var portalLocation = itemBundle.GetCraftMode() == CraftMode.PrimaryPortal ? Config.Portals.PrimaryPortalTieLocation.Value : Config.Portals.SecondaryPortalTieLocation.Value;
+                var portalLocation = itemBundle.GetCraftMode() == CraftMode.PrimaryPortal ? portalConfiguration.PrimaryPortalLocation : portalConfiguration.SecondaryPortalLocation;
                 Globals.Stats.AddPlayerPortalSummoned(itemBundle.GetOwner(), portalLocation);
 
                 Globals.DoThingsBot.ReportAccountPortalResult(

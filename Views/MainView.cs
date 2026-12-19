@@ -59,7 +59,6 @@ namespace DoThingsBot.Views {
                 equipmentItemTinkeringPage = new EquipmentItemTinkeringPage(this);
                 equipmentBrillPage = new EquipmentBrillPage(this);
                 announcementsPage = new AnnouncementsPage(this);
-                portalsPage = new PortalsPage(this);
                 configPage = new ConfigPage(this);
                 buffBotPage = new BuffBotPage(this);
                 craftBotPage = new CraftBotPage(this);
@@ -68,6 +67,7 @@ namespace DoThingsBot.Views {
                 stockPage = new StockPage(this);
                 navPage = new NavPage(this);
                 charactersPage = new CharactersPage(this);
+                portalsPage = new PortalsPage(this);
                 inventoryPage = new InventoryPage(this);
                 skillsPage = new SkillsPage(this);
                 accountDashboardPage = new AccountDashboardPage(this);
@@ -94,9 +94,9 @@ namespace DoThingsBot.Views {
                     if (accountDashboardPage != null) accountDashboardPage.Dispose();
                     if (skillsPage != null) skillsPage.Dispose();
                     if (inventoryPage != null) inventoryPage.Dispose();
+                    if (portalsPage != null) portalsPage.Dispose();
                     if (charactersPage != null) charactersPage.Dispose();
                     if (navPage != null) navPage.Dispose();
-                    if (portalsPage != null) portalsPage.Dispose();
                     if (logsGiftsPage != null) logsGiftsPage.Dispose();
                     if (logsMessagesPage != null) logsMessagesPage.Dispose();
                     if (logsLostItemsPage != null) logsLostItemsPage.Dispose();

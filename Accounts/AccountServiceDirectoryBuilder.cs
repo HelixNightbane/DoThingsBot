@@ -70,8 +70,8 @@ namespace DoThingsBot.Accounts
                     "LifeMagic");
 
                 AddBrilliance(entries, character, online);
-
-                AddPortals(entries, character, online);
+                
+                AddPortals(entries, character, online,account.MultiCharacterEnabled);
 
                 AddStock(entries, character, online);
             }
@@ -241,28 +241,41 @@ namespace DoThingsBot.Accounts
         private static void AddPortals(
             List<AccountServiceEntry> entries,
             CharacterProfile character,
-            bool online)
+            bool online,
+            bool multiCharacterEnabled)
         {
             if (!character.HasService(BotService.Portals))
                 return;
 
             var snapshot = character.ServiceSnapshot;
 
+            var configuration = multiCharacterEnabled
+                ? character.PortalConfiguration
+                : online
+                    ? CharacterPortalConfiguration.FromLocalConfig()
+                    : null;
+
             AddPortalTie(
                 entries, character, online,
                 AccountServiceType.PrimaryPortal,
                 snapshot,
-                snapshot?.PrimaryPortalLocation,
-                snapshot?.PrimaryPortalCommand,
-                snapshot?.PrimaryPortalHeading);
+                configuration?.PrimaryPortalLocation
+                    ?? snapshot?.PrimaryPortalLocation,
+                configuration?.PrimaryPortalCommand
+                    ?? snapshot?.PrimaryPortalCommand,
+                configuration?.PrimaryPortalHeading
+                    ?? snapshot?.PrimaryPortalHeading);
 
             AddPortalTie(
                 entries, character, online,
                 AccountServiceType.SecondaryPortal,
                 snapshot,
-                snapshot?.SecondaryPortalLocation,
-                snapshot?.SecondaryPortalCommand,
-                snapshot?.SecondaryPortalHeading);
+                configuration?.SecondaryPortalLocation
+                    ?? snapshot?.SecondaryPortalLocation,
+                configuration?.SecondaryPortalCommand
+                    ?? snapshot?.SecondaryPortalCommand,
+                configuration?.SecondaryPortalHeading
+                    ?? snapshot?.SecondaryPortalHeading);
 
             AddSupplyServices(
                 entries, character, online,

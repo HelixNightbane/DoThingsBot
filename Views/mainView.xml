@@ -369,6 +369,169 @@
 							  name="UIInventoryComponentStatusCol" fixedwidth="62"/>
 				  </control>
 
+				  
+
+			  </control>
+		  </page>
+		  <page label="Portals">
+			  <control progid="DecalControls.FixedLayout"
+					   name="UICharacterPortalsLayout" clipped="">
+
+				  <control progid="DecalControls.StaticText"
+						 name="UIPortalSelectedCharacter"
+						 left="8" top="5" width="380" height="20"
+						 text="Select a character" fontstyle="bold"/>
+
+				  <control progid="DecalControls.PushButton"
+						   name="UIPortalSave"
+						   left="430" top="5" width="140" height="20"
+						   text="Save Configuration"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPrimaryPortalLocationLabel"
+						   left="8" top="30" width="270" height="20"
+						   text="Primary Portal" fontstyle="bold"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISecondaryPortalLocationLabel"
+						   left="295" top="30" width="270" height="20"
+						   text="Secondary Portal" fontstyle="bold"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPrimaryDestinationLabel"
+						   left="8" top="52" width="75" height="20"
+						   text="Destination"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UIPrimaryPortalLocation"
+						   left="85" top="52" width="195" height="20"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISecondaryDestinationLabel"
+						   left="295" top="52" width="75" height="20"
+						   text="Destination"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UISecondaryPortalLocation"
+						   left="372" top="52" width="195" height="20"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPrimaryCommandLabel"
+						   left="8" top="76" width="75" height="20"
+						   text="Command"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UIPrimaryPortalExtraCommand"
+						   left="85" top="76" width="95" height="20"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISecondaryCommandLabel"
+						   left="295" top="76" width="75" height="20"
+						   text="Command"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UISecondaryPortalExtraCommand"
+						   left="372" top="76" width="95" height="20"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPrimaryHeadingLabel"
+						   left="185" top="76" width="55" height="20"
+						   text="Heading"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UIPrimaryPortalHeading"
+						   left="240" top="76" width="40" height="20"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISecondaryHeadingLabel"
+						   left="472" top="76" width="55" height="20"
+						   text="Heading"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UISecondaryPortalHeading"
+						   left="527" top="76" width="40" height="20"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPrimaryDescriptionLabel"
+						   left="8" top="100" width="75" height="20"
+						   text="Description"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UIPrimaryPortalDescription"
+						   left="85" top="100" width="195" height="20"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UISecondaryDescriptionLabel"
+						   left="295" top="100" width="75" height="20"
+						   text="Description"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UISecondaryPortalDescription"
+						   left="372" top="100" width="195" height="20"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPortalHeadingHelpLabel"
+						   left="8" top="124" width="560" height="18"
+						   text="Heading: 0 North, 90 East, 180 South, 270 West"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPortalGemsHeader"
+						   left="8" top="146" width="250" height="20"
+						   text="Portal Gems" fontstyle="bold"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPortalGemLowCountLabel"
+						   left="365" top="146" width="160" height="20"
+						   text="Low count (0 disables)"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UIPortalGemLowCount"
+						   left="527" top="146" width="40" height="20"/>
+
+				  <control progid="DecalControls.List"
+						   name="UIPortalGemCommands"
+						   left="8" top="168" width="559" height="72">
+					  <column progid="DecalControls.TextColumn"
+							  fixedwidth="90"/>
+					  <column progid="DecalControls.IconColumn"
+							  fixedwidth="20"/>
+					  <column progid="DecalControls.TextColumn"
+							  fixedwidth="345"/>
+					  <column progid="DecalControls.TextColumn"
+							  fixedwidth="45"/>
+					  <column progid="DecalControls.IconColumn"
+							  fixedwidth="20"/>
+				  </control>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPortalGemAddCommandLabel"
+						   left="8" top="245" width="65" height="20"
+						   text="Command"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UIPortalGemAddCommandText"
+						   left="75" top="245" width="95" height="20"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPortalGemAddHeadingLabel"
+						   left="180" top="245" width="60" height="20"
+						   text="Heading"/>
+
+				  <control progid="DecalControls.Edit"
+						   name="UIPortalGemAddHeadingText"
+						   left="240" top="245" width="40" height="20"
+						   text="0"/>
+
+				  <control progid="DecalControls.PushButton"
+						   name="UIPortalGemAddSelected"
+						   left="295" top="245" width="140" height="20"
+						   text="Add Selected Gem"/>
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIPortalStatus"
+						   left="8" top="270" width="559" height="20"
+						   text=""/>
+
 			  </control>
 		  </page>
 	  </control>
@@ -520,40 +683,6 @@
             <control progid="DecalControls.Checkbox" name="UICraftBotSkipMaxSuccessConfirmations" left="8" top="48" width="304" height="20" text="Skip user confirmation when 100% chance to craft." />
             <control progid="DecalControls.StaticText" name="UIKeepCraftEquipmentWhileIdleDelayLabel" left="8" top="68" width="320" height="20" text="Keep equipment on after job delay (secs, 0=disable):" />
             <control progid="DecalControls.Edit" name="UIKeepCraftEquipmentWhileIdleDelay" left="290" top="66" width="50" height="20" text="0" />
-          </control>
-        </page>
-        <page label="Portal">
-          <control progid="DecalControls.FixedLayout" clipped="">
-            <control progid="DecalControls.StaticText" name="UIBotPortalsPortalHeader" left="1" top="0" width="60" height="20" text="Portal" fontstyle="bold" />
-            <control progid="DecalControls.StaticText" name="UIBotPortalsCommandHeader" left="60" top="0" width="80" height="20" text="Extra Cmd" fontstyle="bold" />
-            <control progid="DecalControls.StaticText" name="UIBotPortalsLocationHeader" left="145" top="0" width="60" height="20" text="Location" fontstyle="bold" />
-            <control progid="DecalControls.StaticText" name="UIBotPortalsHeadingHeader" left="300" top="0" width="60" height="20" text="Heading" fontstyle="bold" />
-            <control progid="DecalControls.StaticText" name="UIPrimaryPortalLocationLabel" left="1" top="20" width="60" height="20" text="Primary:" />
-            <control progid="DecalControls.Edit" name="UIPrimaryPortalExtraCommand" left="60" top="20" width="80" height="20" text="" />
-            <control progid="DecalControls.Edit" name="UIPrimaryPortalLocation" left="145" top="20" width="150" height="20" text="" />
-            <control progid="DecalControls.Edit" name="UIPrimaryPortalHeading" left="300" top="20" width="30" height="20" text="" />
-            <control progid="DecalControls.StaticText" name="UISecondaryPortalLocationLabel" left="1" top="45" width="60" height="20" text="Secondary:" />
-            <control progid="DecalControls.Edit" name="UISecondaryPortalExtraCommand" left="60" top="45" width="80" height="20" text="" />
-            <control progid="DecalControls.Edit" name="UISecondaryPortalLocation" left="145" top="45" width="150" height="20" text="" />
-            <control progid="DecalControls.Edit" name="UISecondaryPortalHeading" left="300" top="45" width="30" height="20" text="" />
-            <control progid="DecalControls.StaticText" name="UIPortalHeadingHelpLabel" left="32" top="65" width="315" height="20" text="(Heading 0 = North, 90 = East, 180 = South, 270 = West)" />
-            <control progid="DecalControls.StaticText" name="UIPortalGemLowCountLabel" left="1" top="85" width="200" height="20" text="Portal Gem Low Comp Count (0 disables):" />
-            <control progid="DecalControls.Edit" name="UIPortalGemLowCount" left="300" top="85" width="30" height="20" text="" />
-            <control progid="DecalControls.StaticText" name="UIPortalGemCommandsCommandLabel" left="4" top="105" width="75" height="20" text="Command" />
-            <control progid="DecalControls.StaticText" name="UIPortalGemCommandsPortalGemLabel" left="122" top="105" width="100" height="20" text="Portal Gem" />
-            <control progid="DecalControls.StaticText" name="UIPortalGemCommandsHeadingLabel" left="265" top="105" width="80" height="20" text="Heading" />
-            <control progid="DecalControls.List" name="UIPortalGemCommands" top="122" width="350" height="56">
-              <column progid="DecalControls.TextColumn" name="UIPortalGemCommandsCommandCol" fixedwidth="90" />
-              <column progid="DecalControls.IconColumn" name="UIPortalGemCommandsPortalGemIconCol" fixedwith="15" />
-              <column progid="DecalControls.TextColumn" name="UIPortalGemCommandsPortalGemCol" fixedwidth="155" />
-              <column progid="DecalControls.TextColumn" name="UIPortalGemCommandsHeadingCol" fixedwidth="25" />
-              <column progid="DecalControls.IconColumn" name="UIPortalGemCommandsDeleteIconCol" fixedwith="15" />
-            </control>
-            <control progid="DecalControls.StaticText" name="UIPortalGemAddCommandLabel" left="4" top="182" width="65" height="20" text="Command:" />
-            <control progid="DecalControls.Edit" name="UIPortalGemAddCommandText" left="65" top="180" width="80" height="18" text="" />
-            <control progid="DecalControls.StaticText" name="UIPortalGemAddHeadingLabel" left="149" top="182" width="60" height="20" text="Heading:" />
-            <control progid="DecalControls.Edit" name="UIPortalGemAddHeadingText" left="195" top="180" width="30" height="18" text="0" />
-            <control progid="DecalControls.PushButton" name="UIPortalGemAddSelected" left="236" top="180" width="110" height="18" text="Add Selected Gem" fontstyle="bold" />
           </control>
         </page>
         <page label="Tinker">
