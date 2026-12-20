@@ -18,6 +18,10 @@ namespace DoThingsBot
         static int MAX_LOG_AGE = 14; // in days
         static int MAX_LOG_EXCEPTION = 50;
         static uint exceptionCount = 0;
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint MapVirtualKey(uint uCode, uint uMapType);
+
+        private static DateTime lastStopMovement = DateTime.MinValue;
 
         public static string DataDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Personal) + @"\Decal Plugins\" + Globals.PluginName + @"\";
 
@@ -197,10 +201,48 @@ namespace DoThingsBot
             File.AppendAllText(Path.Combine(Util.GetCharacterDataDirectory(), "messages.txt"), DateTime.Now.ToString("yy/MM/dd H:mm") + "|" + player + "|" + message + Environment.NewLine);
         }
 
-        internal static void StopMoving() {
-            if (!CoreManager.Current.Actions.ChatState) {
-                PostMessageTools.SendMovement((char)Globals.Core.QueryKeyBoardMap("MovementStop"), 10);
-            }
+        internal static void StopMoving()
+        {
+            if (CoreManager.Current.Actions.ChatState)
+                return;
+
+            var now = DateTime.UtcNow;
+
+            if ((now - lastStopMovement).TotalMilliseconds < 250)
+                return;
+
+            int key = Globals.Core.QueryKeyBoardMap("MovementStop");
+
+            // Ignore unbound or invalid keys.
+            if (key <= 0 || key > 255)
+                return;
+
+            uint scanCode = MapVirtualKey((uint)key, 4);
+
+            if (scanCode == 0)
+                return;
+
+            uint lParam = 1u | ((scanCode & 0xFFu) << 16);
+
+            // Support extended keys.
+            if ((scanCode & 0xFF00u) == 0xE000u)
+                lParam |= 0x01000000u;
+
+            var hwnd = CoreManager.Current.Decal.Hwnd;
+
+            User32.PostMessage(
+                hwnd,
+                User32.WM_KEYDOWN,
+                (IntPtr)key,
+                (UIntPtr)lParam);
+
+            User32.PostMessage(
+                hwnd,
+                User32.WM_KEYUP,
+                (IntPtr)key,
+                (UIntPtr)(lParam | 0xC0000000u));
+
+            lastStopMovement = now;
         }
 
         public static void WriteToLogFile(string logName, string message, bool addTimestamp=false) {
