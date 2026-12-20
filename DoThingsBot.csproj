@@ -105,11 +105,31 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Accounts\AccountDispatcher.cs" />
+    <Compile Include="Accounts\AccountDispatchPlan.cs" />
+    <Compile Include="Accounts\AccountJob.cs" />
+    <Compile Include="Accounts\AccountJobQueue.cs" />
+    <Compile Include="Accounts\AccountJobStore.cs" />
+    <Compile Include="Accounts\AccountLostItems.cs" />
+    <Compile Include="Accounts\AccountPortalGemInventory.cs" />
     <Compile Include="Accounts\AccountProfile.cs" />
     <Compile Include="Accounts\AccountProfileManager.cs" />
     <Compile Include="Accounts\AccountProfileStore.cs" />
+    <Compile Include="Accounts\AccountReceptionist.cs" />
+    <Compile Include="Accounts\AccountRuntime.cs" />
+    <Compile Include="Accounts\AccountServiceDirectory.cs" />
+    <Compile Include="Accounts\AccountServiceDirectoryBuilder.cs" />
+    <Compile Include="Accounts\AccountServiceEntry.cs" />
     <Compile Include="Accounts\BotService.cs" />
+    <Compile Include="Accounts\CharacterComponentSnapshot.cs" />
+    <Compile Include="Accounts\CharacterLostItemsSnapshot.cs" />
+    <Compile Include="Accounts\CharacterPortalConfiguration.cs" />
     <Compile Include="Accounts\CharacterProfile.cs" />
+    <Compile Include="Accounts\CharacterServiceSnapshot.cs" />
+    <Compile Include="Accounts\CharacterSkillSnapshot.cs" />
+    <Compile Include="Accounts\CharacterSupplySnapshot.cs" />
+    <Compile Include="Accounts\CustomerPropertyScanner.cs" />
+    <Compile Include="Accounts\PersistentAccountJobQueue.cs" />
     <Compile Include="Accounts\ServiceRules.cs" />
     <Compile Include="Buffs\BuffProfile.cs" />
     <Compile Include="Buffs\Buffs.cs" />
