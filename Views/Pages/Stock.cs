@@ -1,4 +1,5 @@
-﻿using Decal.Adapter;
+﻿using DoThingsBot.Accounts;
+using Decal.Adapter;
 using Decal.Adapter.Wrappers;
 using Decal.Interop.Filters;
 using System;
@@ -7,7 +8,6 @@ using VirindiViewService.Controls;
 
 namespace DoThingsBot.Views.Pages {
     class StockPage : IDisposable {
-        HudCheckBox UIBotStockEnabled { get; set; }
         HudTextBox UIStockAddCommandText { get; set; }
         HudTextBox UIStockAddStackSizeText { get; set; }
         HudButton UIStockAddSelected { get; set; }
@@ -19,7 +19,7 @@ namespace DoThingsBot.Views.Pages {
 
         public StockPage(MainView mainView) {
             try {
-                UIBotStockEnabled = mainView.view != null ? (HudCheckBox)mainView.view["UIBotStockEnabled"] : new HudCheckBox();
+                
                 UIStockAddCommandText = (HudTextBox)mainView.view["UIStockAddCommandText"];
                 UIStockAddStackSizeText = (HudTextBox)mainView.view["UIStockAddStackSizeText"];
                 UIStockAddSelected = (HudButton)mainView.view["UIStockAddSelected"];
@@ -28,20 +28,6 @@ namespace DoThingsBot.Views.Pages {
                 UIStockLowCount = (HudTextBox)mainView.view["UIStockLowCount"];
 
                 UIStockAllegianceOnly = (HudCheckBox)mainView.view["UIStockAllegianceOnly"];
-
-                UIBotStockEnabled.Checked = Config.Stock.Enabled.Value;
-                Config.Stock.Enabled.Changed += obj => { UIStockAllegianceOnly.Checked = obj.Value; };
-                UIBotStockEnabled.Change += (s, e) =>
-                {
-                    try
-                    {
-                        Config.Stock.Enabled.Value = ((HudCheckBox)s).Checked;
-                    }
-                    catch (Exception ex)
-                    {
-                        Util.LogException(ex);
-                    };
-                };
 
                 UIStockLowCount.Text = Config.Stock.StockLowCount.Value.ToString();
 

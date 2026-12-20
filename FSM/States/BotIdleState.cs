@@ -14,9 +14,7 @@ namespace DoThingsBot.FSM.States {
         public void Enter(Machine machine) {
             //Util.WriteToChat("Entered Idle State.");
 
-            if (Config.Tinkering.KeepEquipmentOnDelay.Value > 0) {
-                needsToEquip = true;
-            }
+            needsToEquip = Globals.DoThingsBot.needsEquipmentCheck;
 
             Globals.Core.Actions.FaceHeading(Config.Bot.DefaultHeading.Value, true);
         }

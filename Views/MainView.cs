@@ -32,6 +32,11 @@ namespace DoThingsBot.Views {
         public InfinitesPage infinitesPage;
         public StockPage stockPage;
         public NavPage navPage;
+        public CharactersPage charactersPage;
+        public InventoryPage inventoryPage;
+        public SkillsPage skillsPage;
+        public AccountDashboardPage accountDashboardPage;
+        public PortalGemsPage portalGemsPage;
 
         public MainView() {
             try {
@@ -55,7 +60,6 @@ namespace DoThingsBot.Views {
                 equipmentItemTinkeringPage = new EquipmentItemTinkeringPage(this);
                 equipmentBrillPage = new EquipmentBrillPage(this);
                 announcementsPage = new AnnouncementsPage(this);
-                portalsPage = new PortalsPage(this);
                 configPage = new ConfigPage(this);
                 buffBotPage = new BuffBotPage(this);
                 craftBotPage = new CraftBotPage(this);
@@ -63,6 +67,12 @@ namespace DoThingsBot.Views {
                 infinitesPage = new InfinitesPage(this);
                 stockPage = new StockPage(this);
                 navPage = new NavPage(this);
+                charactersPage = new CharactersPage(this);
+                portalsPage = new PortalsPage(this);
+                portalGemsPage = new PortalGemsPage(this);
+                inventoryPage = new InventoryPage(this);
+                skillsPage = new SkillsPage(this);
+                accountDashboardPage = new AccountDashboardPage(this);
             }
             catch (Exception ex) { Util.LogException(ex); }
         }
@@ -83,8 +93,13 @@ namespace DoThingsBot.Views {
             if (!disposed) {
                 if (disposing) {
                     // children
-                    if (navPage != null) navPage.Dispose();
+                    if (accountDashboardPage != null) accountDashboardPage.Dispose();
+                    if (skillsPage != null) skillsPage.Dispose();
+                    if (inventoryPage != null) inventoryPage.Dispose();
+                    if (portalGemsPage != null) portalGemsPage.Dispose();
                     if (portalsPage != null) portalsPage.Dispose();
+                    if (charactersPage != null) charactersPage.Dispose();
+                    if (navPage != null) navPage.Dispose();
                     if (logsGiftsPage != null) logsGiftsPage.Dispose();
                     if (logsMessagesPage != null) logsMessagesPage.Dispose();
                     if (logsLostItemsPage != null) logsLostItemsPage.Dispose();

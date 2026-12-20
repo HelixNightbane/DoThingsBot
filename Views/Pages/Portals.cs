@@ -1,220 +1,425 @@
-﻿using System;
-
-
+﻿
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DoThingsBot.Accounts;
 using VirindiViewService.Controls;
 
-namespace DoThingsBot.Views.Pages {
-    class PortalsPage : IDisposable {
-        HudTextBox UIPrimaryPortalLocation { get; set; }
-        HudTextBox UIPrimaryPortalHeading { get; set; }
-        HudTextBox UIPrimaryPortalExtraCommand { get; set; }
-        HudTextBox UISecondaryPortalLocation { get; set; }
-        HudTextBox UISecondaryPortalHeading { get; set; }
-        HudTextBox UISecondaryPortalExtraCommand { get; set; }
-        HudTextBox UIPortalGemAddCommandText { get; set; }
-        HudTextBox UIPortalGemAddHeadingText { get; set; }
-        HudButton UIPortalGemAddSelected { get; set; }
-        HudList UIPortalGemCommands { get; set; }
-        HudTextBox UIPortalGemLowCount { get; set; }
+namespace DoThingsBot.Views.Pages
+{
+    class PortalsPage : IDisposable
+    {
+        private readonly MainView mainView;
 
-        public PortalsPage(MainView mainView) {
-            try {
-                UIPrimaryPortalLocation = mainView.view != null ? (HudTextBox)mainView.view["UIPrimaryPortalLocation"] : new HudTextBox();
-                UIPrimaryPortalHeading = mainView.view != null ? (HudTextBox)mainView.view["UIPrimaryPortalHeading"] : new HudTextBox();
-                UIPrimaryPortalExtraCommand = (HudTextBox)mainView.view["UIPrimaryPortalExtraCommand"];
+        private readonly HudStaticText selectedName;
+        private readonly HudStaticText status;
+        private readonly HudButton save;
 
-                UISecondaryPortalLocation = mainView.view != null ? (HudTextBox)mainView.view["UISecondaryPortalLocation"] : new HudTextBox();
-                UISecondaryPortalHeading = mainView.view != null ? (HudTextBox)mainView.view["UISecondaryPortalHeading"] : new HudTextBox();
-                UISecondaryPortalExtraCommand = (HudTextBox)mainView.view["UISecondaryPortalExtraCommand"];
+        private readonly HudTextBox primaryLocation;
+        private readonly HudTextBox primaryCommand;
+        private readonly HudTextBox primaryHeading;
+        private readonly HudTextBox primaryDescription;
 
-                UIPortalGemAddCommandText = (HudTextBox)mainView.view["UIPortalGemAddCommandText"];
-                UIPortalGemAddHeadingText = (HudTextBox)mainView.view["UIPortalGemAddHeadingText"];
-                UIPortalGemAddSelected = (HudButton)mainView.view["UIPortalGemAddSelected"];
-                UIPortalGemCommands = (HudList)mainView.view["UIPortalGemCommands"];
+        private readonly HudTextBox secondaryLocation;
+        private readonly HudTextBox secondaryCommand;
+        private readonly HudTextBox secondaryHeading;
+        private readonly HudTextBox secondaryDescription;
+        private readonly HudList roster;
 
-                UIPortalGemLowCount = (HudTextBox)mainView.view["UIPortalGemLowCount"];
+        private readonly List<string> rowNames =
+            new List<string>();
 
-                UIPrimaryPortalLocation.Text = Config.Portals.PrimaryPortalTieLocation.Value;
-                UIPrimaryPortalHeading.Text = Config.Portals.PrimaryPortalHeading.Value.ToString();
-                UIPrimaryPortalExtraCommand.Text = Config.Portals.PrimaryPortalExtraCommand.Value.ToString();
-
-                UISecondaryPortalLocation.Text = Config.Portals.SecondaryPortalTieLocation.Value;
-                UISecondaryPortalHeading.Text = Config.Portals.SecondaryPortalHeading.Value.ToString();
-                UISecondaryPortalExtraCommand.Text = Config.Portals.SecondaryPortalExtraCommand.Value.ToString();
-
-                UIPortalGemLowCount.Text = Config.Portals.PortalGemLowCount.Value.ToString();
-
-                Config.Portals.PrimaryPortalTieLocation.Changed += obj => { UIPrimaryPortalLocation.Text = obj.Value; };
-                Config.Portals.PrimaryPortalHeading.Changed += obj => { UIPrimaryPortalHeading.Text = obj.Value.ToString(); };
-                Config.Portals.PrimaryPortalExtraCommand.Changed += obj => { UIPrimaryPortalExtraCommand.Text = obj.Value; };
-
-                Config.Portals.SecondaryPortalTieLocation.Changed += obj => { UISecondaryPortalLocation.Text = obj.Value; };
-                Config.Portals.SecondaryPortalHeading.Changed += obj => { UISecondaryPortalHeading.Text = obj.Value.ToString(); };
-
-                Config.Portals.PortalGemLowCount.Changed += obj => { UIPortalGemLowCount.Text = obj.Value.ToString(); };
-
-                UIPrimaryPortalLocation.LostFocus += (s, e) => {
-                    try {
-                        Config.Portals.PrimaryPortalTieLocation.Value = UIPrimaryPortalLocation.Text;
-                    }
-                    catch (Exception ex) { Util.LogException(ex); }
-                };
-
-                UIPrimaryPortalHeading.LostFocus += (s, e) => {
-                    try {
-                        if (!int.TryParse(UIPrimaryPortalHeading.Text, out int value))
-                            value = Config.Portals.PrimaryPortalHeading.Value;
-                        Config.Portals.PrimaryPortalHeading.Value = value;
-                    }
-                    catch (Exception ex) { Util.LogException(ex); }
-                };
-
-                UIPrimaryPortalExtraCommand.LostFocus += (s, e) => {
-                    try {
-                        Config.Portals.PrimaryPortalExtraCommand.Value = UIPrimaryPortalExtraCommand.Text;
-                    }
-                    catch (Exception ex) { Util.LogException(ex); }
-                };
-
-                UISecondaryPortalLocation.LostFocus += (s, e) => {
-                    try {
-                        Config.Portals.SecondaryPortalTieLocation.Value = UISecondaryPortalLocation.Text;
-                    }
-                    catch (Exception ex) { Util.LogException(ex); }
-                };
-
-                UISecondaryPortalHeading.LostFocus += (s, e) => {
-                    try {
-                        if (!int.TryParse(UISecondaryPortalHeading.Text, out int value))
-                            value = Config.Portals.SecondaryPortalHeading.Value;
-                        Config.Portals.SecondaryPortalHeading.Value = value;
-                    }
-                    catch (Exception ex) { Util.LogException(ex); }
-                };
-
-                UISecondaryPortalExtraCommand.LostFocus += (s, e) => {
-                    try {
-                        Config.Portals.SecondaryPortalExtraCommand.Value = UISecondaryPortalExtraCommand.Text;
-                    }
-                    catch (Exception ex) { Util.LogException(ex); }
-                };
-
-                UIPortalGemAddSelected.Hit += UIPortalGemAddSelected_Hit;
-
-                UIPortalGemCommands.Click += UIPortalGemCommands_Click;
-
-                UIPortalGemLowCount.LostFocus += (s, e) => {
-                    try {
-                        if (!int.TryParse(UIPortalGemLowCount.Text, out int value))
-                            value = Config.Portals.PortalGemLowCount.Value;
-                        Config.Portals.PortalGemLowCount.Value = value;
-                    }
-                    catch (Exception ex) { Util.LogException(ex); }
-                };
-
-                RefreshPortalGemsList();
-            }
-            catch (Exception ex) { Util.LogException(ex); }
-        }
-
-        private void UIPortalGemCommands_Click(object sender, int row, int col) {
-            if (col != 4) return;
-            if (row > Config.Portals.PortalGems.Value.Count) return;
-
-            var newList = Config.Portals.PortalGems.Value;
-
-            UIPortalGemCommands.RemoveRow(row);
-            newList.RemoveAt(row);
-
-            Config.Portals.PortalGems.Value = newList;
-        }
-
-        private void UIPortalGemAddSelected_Hit(object sender, EventArgs e) {
-            try {
-                var command = UIPortalGemAddCommandText.Text.Trim().Replace("|", "");
-                int heading = 0;
-
-                if (!Int32.TryParse(UIPortalGemAddHeadingText.Text.Trim(), out heading) || heading < 0 || heading > 360) {
-                    Util.WriteToChat("Invalid heading, must be between 0 and 360");
-                    return;
-                }
-
-                if (string.IsNullOrEmpty(command)) {
-                    Util.WriteToChat("You must enter something in the command textbox. This is what the user needs to tell you in order for you to use the gem you want to add.");
-                    return;
-                }
-
-                if (command.Contains(" ")) {
-                    Util.WriteToChat("Commands must not contain spaces");
-                    return;
-                }
-
-                if (!Globals.Core.Actions.IsValidObject(Globals.Core.Actions.CurrentSelection)) {
-                    Util.WriteToChat("No item is currently selected.");
-                    return;
-                }
-
-                var wo = Globals.Core.WorldFilter[Globals.Core.Actions.CurrentSelection];
-
-                if (wo == null) {
-                    Util.WriteToChat("Something went wrong, couldn't find selected item.");
-                    return;
-                }
-
-                var newList = Config.Portals.PortalGems.Value;
-                newList.Add(string.Format("{0}|{1}|{2}|{3}", command, wo.Name, heading, wo.Icon));
-                Config.Portals.PortalGems.Value = newList;
-
-                UIPortalGemAddCommandText.Text = "";
-                UIPortalGemAddHeadingText.Text = "0";
-
-                RefreshPortalGemsList();
-                UIPortalGemCommands.ScrollPosition = UIPortalGemCommands.MaxScroll;
-            }
-            catch (Exception ex) { Util.LogException(ex); }
-        }
-
-        private void RefreshPortalGemsList() {
-            try {
-                UIPortalGemCommands.ClearRows();
-
-                var commands = Config.Portals.PortalGemCommands();
-
-                foreach (var cmd in commands) {
-                    HudList.HudListRowAccessor newRow = UIPortalGemCommands.AddRow();
-
-                    ((HudStaticText)newRow[0]).Text = cmd.Key;
-                    ((HudPictureBox)newRow[1]).Image = cmd.Value.Icon + 0x6000000;
-                    ((HudStaticText)newRow[2]).Text = cmd.Value.Name;
-                    ((HudStaticText)newRow[3]).Text = cmd.Value.Heading.ToString();
-                    ((HudPictureBox)newRow[4]).Image = 4600 + 0x6000000;
-                }
-            }
-            catch (Exception ex) { Util.LogException(ex); }
-        }
-
+        private string editingCharacter;
+        private Guid? editingAccountId;
+        private bool editingAccountMode;
         private bool disposed;
 
-        public void Dispose() {
-            try {
-                Dispose(true);
+        private readonly List<string> gemRows =
+            new List<string>();
 
-                GC.SuppressFinalize(this);
-            }
-            catch (Exception ex) { Util.LogException(ex); }
+        public PortalsPage(MainView mainView)
+        {
+            this.mainView = mainView;
+
+            var view = mainView.view;
+
+            selectedName = GetControl<HudStaticText>(
+    "UIPortalSelectedCharacter");
+
+            status = GetControl<HudStaticText>(
+                "UIPortalStatus");
+
+            save = GetControl<HudButton>(
+                "UIPortalSave");
+
+            primaryLocation = GetControl<HudTextBox>(
+                "UIPrimaryPortalLocation");
+
+            primaryCommand = GetControl<HudTextBox>(
+                "UIPrimaryPortalExtraCommand");
+
+            primaryHeading = GetControl<HudTextBox>(
+                "UIPrimaryPortalHeading");
+
+            primaryDescription = GetControl<HudTextBox>(
+                "UIPrimaryPortalDescription");
+
+            secondaryLocation = GetControl<HudTextBox>(
+                "UISecondaryPortalLocation");
+
+            secondaryCommand = GetControl<HudTextBox>(
+                "UISecondaryPortalExtraCommand");
+
+            secondaryHeading = GetControl<HudTextBox>(
+                "UISecondaryPortalHeading");
+
+            secondaryDescription = GetControl<HudTextBox>(
+                "UISecondaryPortalDescription");
+
+            roster = GetControl<HudList>(
+      "UIPortalRosterList");
+
+            roster.Click += Roster_Click;
+            save.Hit += Save_Hit;
+
+            mainView.charactersPage.SelectedCharacterChanged
+                += CharacterChanged;
+
+            Refresh();
         }
 
-        protected virtual void Dispose(bool disposing) {
-            try {
-                if (!disposed) {
-                    if (disposing) {
+        private bool AccountMode =>
+            AccountProfileManager.Current
+                ?.MultiCharacterEnabled == true;
 
-                    }
+        private string CurrentCharacter =>
+            Globals.Core.CharacterFilter.Name;
 
-                    disposed = true;
-                }
+        private bool IsCurrentCharacter =>
+            string.Equals(
+                editingCharacter,
+                CurrentCharacter,
+                StringComparison.OrdinalIgnoreCase);
+
+        private void CharacterChanged(string characterName)
+        {
+            editingCharacter = characterName;
+            Refresh();
+        }
+
+        public void Refresh()
+        {
+            if (disposed)
+                return;
+
+            var account = AccountProfileManager.Current;
+
+            editingAccountMode = AccountMode;
+            editingAccountId = account?.AccountId;
+
+            if (!AccountMode)
+            {
+                editingCharacter = CurrentCharacter;
             }
-            catch (Exception ex) { Util.LogException(ex); }
+            else if (string.IsNullOrWhiteSpace(editingCharacter) ||
+                !account.Characters.Any(c =>
+                    c.IsPresent &&
+                    string.Equals(
+                        c.Name,
+                        editingCharacter,
+                        StringComparison.OrdinalIgnoreCase)))
+            {
+                editingCharacter = CurrentCharacter;
+            }
+
+            RefreshRoster();
+
+            selectedName.Text =
+                "Portals: " + editingCharacter;
+
+            CharacterPortalConfiguration configuration = null;
+
+            if (AccountMode)
+            {
+                var character = account.Characters
+                    .FirstOrDefault(c =>
+                        c.IsPresent &&
+                        string.Equals(
+                            c.Name,
+                            editingCharacter,
+                            StringComparison.OrdinalIgnoreCase));
+
+                configuration =
+                    character?.PortalConfiguration;
+            }
+            else
+            {
+                configuration =
+                    CharacterPortalConfiguration.FromLocalConfig();
+            }
+
+            bool available = configuration != null;
+
+            save.Visible = available;
+
+            primaryLocation.Text =
+                configuration?.PrimaryPortalLocation ?? "";
+
+            primaryCommand.Text =
+                configuration?.PrimaryPortalCommand ?? "";
+
+            primaryHeading.Text =
+                configuration?.PrimaryPortalHeading.ToString()
+                    ?? "";
+
+            primaryDescription.Text =
+                configuration?.PrimaryPortalDescription ?? "";
+
+            secondaryLocation.Text =
+                configuration?.SecondaryPortalLocation ?? "";
+
+            secondaryCommand.Text =
+                configuration?.SecondaryPortalCommand ?? "";
+
+            secondaryHeading.Text =
+                configuration?.SecondaryPortalHeading.ToString()
+                    ?? "";
+
+            secondaryDescription.Text =
+                configuration?.SecondaryPortalDescription ?? "";
+
+            primaryDescription.Visible = AccountMode;
+            secondaryDescription.Visible = AccountMode;
+
+            status.Text = available
+                ? ""
+                : "Log into this character once to migrate settings.";
+
+        }
+
+        private bool ValidateEditingContext()
+        {
+            if (editingAccountMode != AccountMode ||
+                editingAccountId !=
+                    AccountProfileManager.Current?.AccountId)
+            {
+                status.Text =
+                    "Account changed. Refresh configuration.";
+
+                return false;
+            }
+
+            if (!AccountMode && !IsCurrentCharacter)
+            {
+                status.Text =
+                    "Character changed. Refresh configuration.";
+
+                return false;
+            }
+
+            return true;
+        }
+
+        private static bool ValidHeading(
+            string text,
+            out int heading)
+        {
+            return int.TryParse(text, out heading)
+                && heading >= 0
+                && heading <= 359;
+        }
+
+        private static bool ValidCommand(string command)
+        {
+            return !command.Any(char.IsWhiteSpace)
+                && !command.Contains("|");
+        }
+
+        private void Save_Hit(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!ValidateEditingContext())
+                    return;
+
+                if (!ValidHeading(
+                        primaryHeading.Text, out int pHeading) ||
+                    !ValidHeading(
+                        secondaryHeading.Text, out int sHeading))
+                {
+                    status.Text =
+                        "Headings must be between 0 and 359.";
+
+                    return;
+                }
+
+                string pCommand =
+                    primaryCommand.Text.Trim().ToLowerInvariant();
+
+                string sCommand =
+                    secondaryCommand.Text.Trim().ToLowerInvariant();
+
+                if (!ValidCommand(pCommand) ||
+                    !ValidCommand(sCommand))
+                {
+                    status.Text =
+                        "Commands cannot contain spaces or pipes.";
+
+                    return;
+                }
+
+                if (!string.IsNullOrEmpty(pCommand) &&
+                    pCommand == sCommand)
+                {
+                    status.Text =
+                        "Primary and secondary commands must differ.";
+
+                    return;
+                }
+
+                if (AccountMode)
+                {
+                    AccountProfileManager.UpdatePortalConfiguration(
+                        editingCharacter,
+                        config =>
+                        {
+                            config.PrimaryPortalLocation =
+                                primaryLocation.Text.Trim();
+
+                            config.PrimaryPortalCommand =
+                                pCommand;
+
+                            config.PrimaryPortalHeading =
+                                pHeading;
+
+                            config.PrimaryPortalDescription =
+                                primaryDescription.Text.Trim();
+
+                            config.SecondaryPortalLocation =
+                                secondaryLocation.Text.Trim();
+
+                            config.SecondaryPortalCommand =
+                                sCommand;
+
+                            config.SecondaryPortalHeading =
+                                sHeading;
+
+                            config.SecondaryPortalDescription =
+                                secondaryDescription.Text.Trim();
+                        });
+                }
+                else
+                {
+                    Config.Portals.PrimaryPortalTieLocation.Value =
+                        primaryLocation.Text.Trim();
+
+                    Config.Portals.PrimaryPortalExtraCommand.Value =
+                        pCommand;
+
+                    Config.Portals.PrimaryPortalHeading.Value =
+                        pHeading;
+
+                    Config.Portals.SecondaryPortalTieLocation.Value =
+                        secondaryLocation.Text.Trim();
+
+                    Config.Portals.SecondaryPortalExtraCommand.Value =
+                        sCommand;
+
+                    Config.Portals.SecondaryPortalHeading.Value =
+                        sHeading;
+                }
+
+                status.Text =
+                    "Saved portal configuration for " +
+                    editingCharacter;
+
+                Util.WriteToDebugLog(
+                    "[AccountPortals] Saved settings for " +
+                    editingCharacter);
+            }
+            catch (Exception ex)
+            {
+                status.Text = ex.Message;
+                Util.LogException(ex);
+            }
+        }
+
+        public void Dispose()
+        {
+            if (disposed)
+                return;
+
+            disposed = true;
+
+            roster.Click -= Roster_Click;
+            save.Hit -= Save_Hit;
+
+            mainView.charactersPage.SelectedCharacterChanged
+                -= CharacterChanged;
+        }
+        private T GetControl<T>(string name)
+        {
+            try
+            {
+                return (T)(object)mainView.view[name];
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(
+                    "[PortalsPage] Failed to load control: " + name,
+                    ex);
+            }
+        }
+        private void RefreshRoster()
+        {
+            roster.ClearRows();
+            rowNames.Clear();
+
+            var account = AccountProfileManager.Current;
+
+            var names = AccountMode && account != null
+                ? account.Characters
+                    .Where(c => c.IsPresent)
+                    .Select(c => c.Name)
+                    .OrderBy(n => n)
+                    .ToList()
+                : new List<string> { CurrentCharacter };
+
+            foreach (string name in names)
+            {
+                bool online = string.Equals(
+                    name,
+                    CurrentCharacter,
+                    StringComparison.OrdinalIgnoreCase);
+
+                bool selected = string.Equals(
+                    name,
+                    editingCharacter,
+                    StringComparison.OrdinalIgnoreCase);
+
+                var row = roster.AddRow();
+
+                ((HudStaticText)row[0]).Text =
+                    (selected ? ">" : "") +
+                    (online ? "*" : "");
+
+                ((HudStaticText)row[1]).Text = name;
+
+                rowNames.Add(name);
+            }
+        }
+
+        private void Roster_Click(
+            object sender, int row, int col)
+        {
+            if (disposed ||
+                row < 0 ||
+                row >= rowNames.Count)
+                return;
+
+            editingCharacter = rowNames[row];
+
+            Refresh();
         }
     }
 }

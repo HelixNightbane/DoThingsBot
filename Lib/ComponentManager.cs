@@ -1,4 +1,5 @@
-﻿using DoThingsBot.Chat;
+﻿using DoThingsBot.Accounts;
+using DoThingsBot.Chat;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -57,8 +58,8 @@ namespace DoThingsBot.Lib {
 
             var gems = Config.Portals.GetUniqueGemNames();
             foreach (var gem in gems) {
-                var min = Config.Portals.PortalGemLowCount.Value;
-                if (min >= 0 && Util.GetItemCount(gem) <= min) {
+                var min = Config.Portals.ActivePortalGemLowCount();
+                if (min >= 0 && AccountPortalGemInventory.GetActiveCount(gem) <= min) {
                     return true;
                 }
             }
@@ -97,11 +98,11 @@ namespace DoThingsBot.Lib {
 
             var gems = Config.Portals.GetUniqueGemNames();
             foreach (var gem in gems) {
-                var min = Config.Portals.PortalGemLowCount.Value;
+                var min = Config.Portals.ActivePortalGemLowCount();
 
                 if (min <= 0) continue;
-                
-                var count = Util.GetItemCount(gem);
+
+                var count = AccountPortalGemInventory.GetActiveCount(gem);
 
                 if (count == 0) {
                     emptyComponents.Add(gem + "s");

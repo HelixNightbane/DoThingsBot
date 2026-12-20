@@ -155,7 +155,11 @@ namespace DoThingsBot.FSM.States {
                     }
                 }
 
-                if (e.Text.StartsWith(String.Format("You cast {0}", castingSpellName))) {
+                if (!string.IsNullOrEmpty(castingSpellName) &&
+                     e.Text.StartsWith(
+                         $"You cast {castingSpellName} on {itemBundle.GetOwner()}",
+                         StringComparison.OrdinalIgnoreCase))
+                {
                     Globals.Stats.AddPlayerBuffsCasted(itemBundle.GetOwner(), 1);
                     CastedEnchantments.Add(castingSpellName);
                     castingSpellName = "";
@@ -279,10 +283,28 @@ namespace DoThingsBot.FSM.States {
                             }
                         }
 
-                        if (DateTime.UtcNow - lastCasted > TimeSpan.FromMilliseconds(1000)) {
+                        if (!readyToCast)
+                        {
+                            // Allow recovery if no cast result was received.
+                            if (DateTime.UtcNow - lastCasted < TimeSpan.FromSeconds(8))
+                                return;
+
+                            Util.WriteToDebugLog(
+                                $"[Buffing] Cast confirmation timed out: {spellName}");
+
+                            readyToCast = true;
+                        }
+
+                        if (CoreManager.Current.Actions.BusyState != 0)
+                            return;
+
+                        if (DateTime.UtcNow - lastCasted > TimeSpan.FromMilliseconds(300))
+                        {
                             lastCasted = DateTime.UtcNow;
-                            CoreManager.Current.Actions.CastSpell(spellId, targetId);
+                            readyToCast = false;
                             castCount++;
+
+                            CoreManager.Current.Actions.CastSpell(spellId, targetId);
                         }
                         return;
                     }

@@ -105,6 +105,33 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Accounts\AccountDispatcher.cs" />
+    <Compile Include="Accounts\AccountDispatchPlan.cs" />
+    <Compile Include="Accounts\AccountJob.cs" />
+    <Compile Include="Accounts\AccountJobQueue.cs" />
+    <Compile Include="Accounts\AccountJobStore.cs" />
+    <Compile Include="Accounts\AccountLostItems.cs" />
+    <Compile Include="Accounts\AccountPortalGemInventory.cs" />
+    <Compile Include="Accounts\AccountProfile.cs" />
+    <Compile Include="Accounts\AccountProfileManager.cs" />
+    <Compile Include="Accounts\AccountProfileStore.cs" />
+    <Compile Include="Accounts\AccountReceptionist.cs" />
+    <Compile Include="Accounts\AccountRuntime.cs" />
+    <Compile Include="Accounts\AccountServiceDirectory.cs" />
+    <Compile Include="Accounts\AccountServiceDirectoryBuilder.cs" />
+    <Compile Include="Accounts\AccountServiceEntry.cs" />
+    <Compile Include="Accounts\BotService.cs" />
+    <Compile Include="Accounts\CharacterComponentSnapshot.cs" />
+    <Compile Include="Accounts\CharacterLostItemsSnapshot.cs" />
+    <Compile Include="Accounts\CharacterPortalConfiguration.cs" />
+    <Compile Include="Accounts\CharacterProfile.cs" />
+    <Compile Include="Accounts\CharacterServiceSnapshot.cs" />
+    <Compile Include="Accounts\CharacterSkillSnapshot.cs" />
+    <Compile Include="Accounts\CharacterSupplySnapshot.cs" />
+    <Compile Include="Accounts\CustomerPropertyScanner.cs" />
+    <Compile Include="Accounts\PersistentAccountJobQueue.cs" />
+    <Compile Include="Accounts\ServiceRules.cs" />
+    <Compile Include="Accounts\ServiceSettings.cs" />
     <Compile Include="Buffs\BuffProfile.cs" />
     <Compile Include="Buffs\Buffs.cs" />
     <Compile Include="Buffs\TreeStatsCharacter.cs" />
@@ -112,6 +139,8 @@
     <Compile Include="Config.cs" />
     <Compile Include="DoThingsBot.cs" />
     <Compile Include="DecalProxy.cs" />
+    <Compile Include="DoThingsBot.Filter\CharacterRoster.cs" />
+    <Compile Include="DoThingsBot.Filter\CharacterRosterStore.cs" />
     <Compile Include="DoThingsBot.Filter\FilterHeartbeat.cs" />
     <Compile Include="DoThingsBot.Filter\RelogRequest.cs" />
     <Compile Include="DoThingsBot.Filter\RelogRequestStore.cs" />
@@ -121,6 +150,7 @@
     <Compile Include="FSM\States\BotTrinket_ExecuteState.cs" />
     <Compile Include="FSM\States\BotTrinket_SelectMaterialsState.cs" />
     <Compile Include="Lib\ArmatureHelper.cs" />
+    <Compile Include="Lib\BrillianceFocus.cs" />
     <Compile Include="Lib\IronGraniteAdvisor.cs" />
     <Compile Include="Lib\IronGraniteCalculator.cs" />
     <Compile Include="Lib\JobSuspensionManager.cs" />
@@ -164,6 +194,7 @@
     <Compile Include="Lib\ComponentManager.cs" />
     <Compile Include="Lib\DangerousMonsterDetector.cs" />
     <Compile Include="Lib\LostItems.cs" />
+    <Compile Include="Lib\PortalGemInventory.cs" />
     <Compile Include="Lib\StockItems.cs" />
     <Compile Include="Lib\PortalGem.cs" />
     <Compile Include="Lib\PostMessageTools.cs" />
@@ -204,6 +235,8 @@
     <Compile Include="Stats\StatAnnouncements.cs" />
     <Compile Include="Stats\Stats.cs" />
     <Compile Include="Util.cs" />
+    <Compile Include="Views\Pages\AccountDashboard.cs" />
+    <Compile Include="Views\Pages\Characters.cs" />
     <Compile Include="Views\Pages\EquipmentMagicTinkering.cs" />
     <Compile Include="Views\Pages\EquipmentItemTinkering.cs" />
     <Compile Include="Views\Pages\EquipmentWeaponTinkering.cs" />
@@ -218,12 +251,15 @@
     <Compile Include="Views\Pages\EquipmentIdle.cs" />
     <Compile Include="Views\Pages\EquipmentTinkering.cs" />
     <Compile Include="Views\Pages\Infinites.cs" />
+    <Compile Include="Views\Pages\Inventory.cs" />
     <Compile Include="Views\Pages\LogsGifts.cs" />
     <Compile Include="Views\Pages\LogsMessages.cs" />
     <Compile Include="Views\Pages\LostItems.cs" />
     <Compile Include="Views\Pages\Main.cs" />
     <Compile Include="Views\MainView.cs" />
     <Compile Include="Views\Pages\Nav.cs" />
+    <Compile Include="Views\Pages\PortalGems.cs" />
+    <Compile Include="Views\Pages\Skills.cs" />
     <Compile Include="Views\Pages\Stock.cs" />
     <Compile Include="Views\Pages\Portals.cs" />
     <Compile Include="Views\Pages\TinkerBot.cs" />

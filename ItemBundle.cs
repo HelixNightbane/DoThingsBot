@@ -1342,19 +1342,41 @@ namespace DoThingsBot {
             catch (Exception e) { Util.LogException(e); return new List<WorldObject>(); }
         }
 
-        public TinkerType GetTinkerType() {
-            try {
-                foreach (int id in playerData.itemIds) {
-                    WorldObject item = CoreManager.Current.WorldFilter[id];
+        public TinkerType GetTinkerType()
+        {
+            try
+            {
+                TinkerType foolproofType = TinkerType.Unknown;
 
-                    if (item != null && Salvage.IsSalvage(item)) {
-                        return Salvage.GetFromWorldObject(item).tinkerType;
+                foreach (int id in playerData.itemIds)
+                {
+                    WorldObject item =
+                        CoreManager.Current.WorldFilter[id];
+
+                    if (item == null || !Salvage.IsSalvage(item))
+                        continue;
+
+                    var type =
+                        Salvage.GetFromWorldObject(item).tinkerType;
+
+                    if (Salvage.IsSalvageFP(item))
+                    {
+                        if (foolproofType == TinkerType.Unknown)
+                            foolproofType = type;
+
+                        continue;
                     }
+
+                    return type;
                 }
 
+                return foolproofType;
+            }
+            catch (Exception e)
+            {
+                Util.LogException(e);
                 return TinkerType.Unknown;
             }
-            catch (Exception e) { Util.LogException(e); return TinkerType.Unknown; }
         }
 
         private bool IsWorldObjectTinkerable(WorldObject wo) {
