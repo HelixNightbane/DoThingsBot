@@ -38,24 +38,53 @@ namespace DoThingsBot.FSM.States {
             return Math.Atan2(2 * (q.W * q.Z + q.X * q.Y), 1 - 2 * (q.Y * q.Y + q.Z * q.Z));
         }
 
-        public void Think(Machine machine) {
-            if (CoreManager.Current.Actions.ChatState) {
-                Util.WriteToChat("Chat window is open and has focus, unable to move to sticky position!");
+        public void Think(Machine machine)
+        {
+            bool log = (DateTime.UtcNow - lastThought)
+                .TotalSeconds >= 1;
+
+            if (log)
+            {
+                lastThought = DateTime.UtcNow;
+                Util.WriteToDebugLog("[Sticky] Think entered");
+            }
+
+            if (CoreManager.Current.Actions.ChatState)
+            {
+                Util.WriteToChat(
+                    "Chat window is open and has focus, unable to move!");
                 machine.ChangeState(new BotIdleState());
                 return;
             }
 
-            if (!Config.Bot.EnableStickySpot.Value) {
+            if (!Config.Bot.EnableStickySpot.Value)
+            {
                 machine.ChangeState(new BotIdleState());
                 return;
             }
 
-            if (!CheckHeading()) {
+            bool headingReady = CheckHeading();
+
+            if (log)
+                Util.WriteToDebugLog(
+                    $"[Sticky] Heading ready: {headingReady}");
+
+            if (!headingReady)
+            {
                 needsKeyReset = true;
                 return;
             }
 
-            if (!CheckDistance())
+            if (log)
+                Util.WriteToDebugLog("[Sticky] Checking distance");
+
+            bool distanceReady = CheckDistance();
+
+            if (log)
+                Util.WriteToDebugLog(
+                    $"[Sticky] Distance ready: {distanceReady}");
+
+            if (!distanceReady)
                 return;
 
             machine.ChangeState(new BotIdleState());
@@ -159,9 +188,6 @@ namespace DoThingsBot.FSM.States {
         private bool CheckDistance() {
             var distance = GetDistanceToStickySpot();
 
-            if (lastDistance == distance)
-                needsKeyReset = true;
-
             lastDistance = distance;
 
             if (distance > Config.Bot.StickySpotMaxDistance.Value) {
@@ -203,40 +229,85 @@ namespace DoThingsBot.FSM.States {
             return (float)Math.Sqrt(Math.Pow(xDiff, 2) + Math.Pow(yDiff, 2));
         }
 
-        private void ChangeMovement(bool shouldMove, bool shouldWalk) {
+        private void ChangeMovement(bool shouldMove, bool shouldWalk)
+        {
             if (CoreManager.Current.Actions.ChatState)
+            {
+                StopMovement();
                 return;
-
-            if (needsKeyReset) {
-                StopMovement();
             }
 
-            if (shouldMove) {
-                if (shouldWalk) {
-                    User32.PostMessage(CoreManager.Current.Decal.Hwnd, User32.WM_KEYDOWN, (IntPtr)VK_SHIFT, (UIntPtr)0x002A0001);
-                    holdingShift = true;
-                }
-                User32.PostMessage(CoreManager.Current.Decal.Hwnd, User32.WM_KEYDOWN, (IntPtr)Globals.Core.QueryKeyBoardMap("MovementForward"), (UIntPtr)0x00110001);
-                holdingForward = true;
-            }
-            else {
+            if (needsKeyReset)
                 StopMovement();
+
+            if (!shouldMove)
+            {
+                StopMovement();
+                return;
+            }
+
+            int forwardKey =
+                Globals.Core.QueryKeyBoardMap("MovementForward");
+           
+            Util.WriteToDebugLog(
+                $"[Sticky] Forward: 0x{forwardKey:X2}, " +
+                $"Stop: 0x{Globals.Core.QueryKeyBoardMap("MovementStop"):X2}, " +
+                $"Scan: 0x{MapVirtualKey((uint)forwardKey, 4):X4}");
+
+            if (forwardKey <= 0 || forwardKey > 255)
+            {
+                StopMovement();
+                return;
+            }
+
+            if (holdingForward && heldForwardKey != forwardKey)
+                StopMovement();
+
+            if (shouldWalk && !holdingShift)
+            {
+                holdingShift = SendMovementKey(VK_SHIFT, true);
+                heldShiftKey = holdingShift ? VK_SHIFT : 0;
+            }
+            else if (!shouldWalk && holdingShift)
+            {
+                SendMovementKey(heldShiftKey, false);
+                holdingShift = false;
+                heldShiftKey = 0;
+            }
+
+            if (!holdingForward)
+            {
+                holdingForward = SendMovementKey(forwardKey, true);
+                heldForwardKey = holdingForward ? forwardKey : 0;
             }
         }
 
-        private void StopMovement() {
-            if (CoreManager.Current.Actions.ChatState)
-                return;
+        private void StopMovement()
+        {
+            bool wasMoving = holdingForward;
 
             if (holdingForward)
-                User32.PostMessage(CoreManager.Current.Decal.Hwnd, User32.WM_KEYUP, (IntPtr)Globals.Core.QueryKeyBoardMap("MovementForward"), (UIntPtr)0xC0110001);
+                SendMovementKey(heldForwardKey, false);
+
             if (holdingShift)
-                User32.PostMessage(CoreManager.Current.Decal.Hwnd, User32.WM_KEYUP, (IntPtr)VK_SHIFT, (UIntPtr)0xC02A0001);
-            User32.PostMessage(CoreManager.Current.Decal.Hwnd, User32.WM_KEYDOWN, (IntPtr)Globals.Core.QueryKeyBoardMap("MovementStop"), (UIntPtr)0x00110001);
-            User32.PostMessage(CoreManager.Current.Decal.Hwnd, User32.WM_KEYUP, (IntPtr)Globals.Core.QueryKeyBoardMap("MovementStop"), (UIntPtr)0xC0110001);
-            needsKeyReset = false;
-            holdingShift = false;
+                SendMovementKey(heldShiftKey, false);
+
             holdingForward = false;
+            holdingShift = false;
+
+            heldForwardKey = 0;
+            heldShiftKey = 0;
+
+            needsKeyReset = false;
+
+            if (wasMoving && !CoreManager.Current.Actions.ChatState)
+            {
+                int stopKey =
+                    Globals.Core.QueryKeyBoardMap("MovementStop");
+
+                if (SendMovementKey(stopKey, true))
+                    SendMovementKey(stopKey, false);
+            }
         }
 
         private bool CheckHeading() {
@@ -247,6 +318,11 @@ namespace DoThingsBot.FSM.States {
             var diff = Math.Abs((wantedAngle + 1000) - (currentAngle + 1000));
             var physicsAngle = 360 - (QuaternionToHeading(GetRot(CoreManager.Current.CharacterFilter.Id)) * 180/Math.PI);
             //return false;
+            Util.WriteToDebugLog(
+                $"[Sticky Heading] Wanted={wantedAngle:F2} " +
+                $"Current={currentAngle:F2} " +
+                $"Physics={physicsAngle:F2} " +
+                $"Diff={diff:F2}");
 
             if (diff < 1)
                 return true;
@@ -261,6 +337,48 @@ namespace DoThingsBot.FSM.States {
 
         public ItemBundle GetItemBundle() {
             return null;
+        }
+        [DllImport("user32.dll")]
+        private static extern uint MapVirtualKey(
+             uint uCode, uint uMapType);
+
+        private int heldForwardKey;
+        private int heldShiftKey;
+
+        private static bool SendMovementKey(int key, bool down)
+        {
+            if (key <= 0 || key > 255)
+                return false;
+
+            uint scan = MapVirtualKey((uint)key, 4);
+
+            if (scan == 0)
+                return false;
+
+            uint lParam = 1u | ((scan & 0xFFu) << 16);
+
+            bool extended =
+                (scan & 0xFF00u) == 0xE000u ||
+                (key >= 0x21 && key <= 0x28) ||
+                key == 0x2D || // Insert
+                key == 0x2E || // Delete
+                key == 0x6F || // Divide
+                key == 0xA3 || // Right Ctrl
+                key == 0xA5;   // Right Alt
+
+            if (extended)
+                lParam |= 0x01000000u;
+
+            if (!down)
+                lParam |= 0xC0000000u;
+
+            User32.PostMessage(
+                CoreManager.Current.Decal.Hwnd,
+                (uint)(down ? User32.WM_KEYDOWN : User32.WM_KEYUP),
+                (IntPtr)key,
+                (UIntPtr)lParam);
+
+            return true;
         }
     }
 }
