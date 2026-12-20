@@ -16,7 +16,8 @@ namespace DoThingsBot.Accounts
         Cooking,
         Fletching,
         Stock,
-        Recomp
+        Recomp,
+        LostItems
     }
 
     public enum AccountJobStatus

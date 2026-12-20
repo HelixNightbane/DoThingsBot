@@ -5,13 +5,17 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using DoThingsBot.Accounts;
+using DoThingsBot.Lib;
 
 namespace DoThingsBot.FSM.States {
     class BotSummonPortalState : IBotState {
         public string Name { get => "BotSummonPortalState"; }
 
         private ItemBundle itemBundle;
-        private WorldObject portalGemObject;
+        private string portalGemName;
+        private bool gemUseRequested;
+        private int gemCountBeforeUse;
+        private DateTime gemUseRequestedAtUtc;
         private bool bailEarly = false;
         private CharacterPortalConfiguration portalConfiguration;
 
@@ -33,31 +37,48 @@ namespace DoThingsBot.FSM.States {
                 ChatManager.Tell(itemBundle.GetOwner(), String.Format("I am summoning a portal to {0}.", portalConfiguration.SecondaryPortalLocation));
                 ChatManager.Say(String.Format("I am summoning a portal to {0}.", portalConfiguration.SecondaryPortalLocation));
             }
-            else {
-                var portalGemCommands = Config.Portals.PortalGemCommands();
 
-                if (!portalGemCommands.ContainsKey(itemBundle.GetPortalCommand())) {
-                    ChatManager.Tell(itemBundle.GetOwner(), "Invalid portal gem command... something went wrong.");
+            else
+            {
+                var portalGemCommands =
+                    Config.Portals.PortalGemCommands();
+
+                if (!portalGemCommands.TryGetValue(
+                    itemBundle.GetPortalCommand(),
+                    out var portalGem))
+                {
+                    ChatManager.Tell(
+                        itemBundle.GetOwner(),
+                        "Invalid portal gem command.");
+
                     bailEarly = true;
                     return;
                 }
 
-                var portalGem = portalGemCommands[itemBundle.GetPortalCommand()];
-                var wos = Globals.Core.WorldFilter.GetByName(portalGem.Name);
+                portalGemName = portalGem.Name;
 
-                if (wos.Count == 0) {
-                    ChatManager.Tell(itemBundle.GetOwner(), string.Format("Sorry, I am out of {0}", portalGem.Name));
+                if (!PortalGemInventory.TryFind(
+                    portalGemName, out int gemId))
+                {
+                    ChatManager.Tell(
+                        itemBundle.GetOwner(),
+                        "Sorry, I am out of " + portalGemName);
+
                     bailEarly = true;
                     return;
                 }
 
-                portalGemObject = wos.First;
+                CoreManager.Current.Actions.FaceHeading(
+                    portalGem.Heading, true);
 
-                CoreManager.Current.Actions.FaceHeading(portalGem.Heading, true);
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    "I am using a " + portalGemName + ".");
 
-                ChatManager.Tell(itemBundle.GetOwner(), String.Format("I am using a {0}.", portalGem.Name));
-                ChatManager.Say(String.Format("I am using a {0}.", portalGem.Name));
+                ChatManager.Say(
+                    "I am using a " + portalGemName + ".");
             }
+
         }
 
         public void Exit(Machine machine) {
@@ -111,15 +132,93 @@ namespace DoThingsBot.FSM.States {
             }
         }
 
-        private void UsePortalGem(Machine machine) {
-            if (Globals.Core.Actions.BusyState != 0) return;
 
-            Globals.Core.Actions.UseItem(portalGemObject.Id, 0);
+        private void UsePortalGem(Machine machine)
+        {
+            if (gemUseRequested)
+            {
+                int remaining =
+                    PortalGemInventory.GetCount(portalGemName);
 
-            Globals.Stats.AddPlayerPortalSummoned(itemBundle.GetOwner(), portalGemObject.Name);
+                if (remaining < gemCountBeforeUse)
+                {
+                    Util.WriteToDebugLog(
+                        $"[PortalGem] Consumption confirmed: " +
+                        $"{portalGemName} | " +
+                        $"{gemCountBeforeUse} -> {remaining}");
 
-            Finished(machine);
+                    Globals.Stats.AddPlayerPortalSummoned(
+                        itemBundle.GetOwner(),
+                        portalGemName);
+
+                    Globals.DoThingsBot.ReportAccountPortalResult(
+                        itemBundle.GetOwner(),
+                        true,
+                        "Portal gem consumed: " + portalGemName);
+
+                    Globals.DoThingsBot.RequestComponentSnapshot();
+
+                    Finished(machine);
+                    return;
+                }
+
+                if (DateTime.UtcNow - gemUseRequestedAtUtc >
+                    TimeSpan.FromSeconds(12))
+                {
+                    ChatManager.Tell(
+                        itemBundle.GetOwner(),
+                        "Unable to confirm portal gem use.");
+
+                    Globals.DoThingsBot.ReportAccountPortalResult(
+                        itemBundle.GetOwner(),
+                        false,
+                        "Portal gem consumption not confirmed.");
+
+                    Globals.DoThingsBot.RequestComponentSnapshot();
+
+                    Finished(machine);
+                }
+
+                return;
+            }
+
+            if (Globals.Core.Actions.BusyState != 0)
+                return;
+
+            if (!Util.EnsureCombatState(CombatState.Peace))
+                return;
+
+            if (!PortalGemInventory.TryFind(
+                portalGemName, out int gemId))
+            {
+                ChatManager.Tell(
+                    itemBundle.GetOwner(),
+                    "Portal gem is no longer available.");
+
+                Globals.DoThingsBot.ReportAccountPortalResult(
+                    itemBundle.GetOwner(),
+                    false,
+                    "Portal gem unavailable.");
+
+                Globals.DoThingsBot.RequestComponentSnapshot();
+
+                Finished(machine);
+                return;
+            }
+
+            gemCountBeforeUse =
+                PortalGemInventory.GetCount(portalGemName);
+
+            gemUseRequested = true;
+            gemUseRequestedAtUtc = DateTime.UtcNow;
+
+            Util.WriteToDebugLog(
+                $"[PortalGem] Using {portalGemName} | " +
+                $"ID={gemId} | Stock={gemCountBeforeUse}");
+
+            Globals.Core.Actions.UseItem(gemId, 0);
         }
+
 
         private void CastSummonPortal(Machine machine) {
             if (didCastSpell == false) {

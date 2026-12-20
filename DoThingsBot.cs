@@ -645,9 +645,12 @@ namespace DoThingsBot {
                     }
 
                     var gems = Config.Portals.GetUniqueGemNames();
-                    foreach (var gem in gems) {
-                        var lowCount = Config.Portals.ActivePortalGemLowCount();
-                        var count = Util.GetItemCount(gem);
+
+                    foreach (var gem in gems)
+                    {
+                        var count =
+                            AccountPortalGemInventory.GetActiveCount(gem);
+
                         comps.Add($"{gem}: {count}");
                     }
 
@@ -1517,15 +1520,13 @@ namespace DoThingsBot {
 
             return false;
         }
+
         public void FinishAccountServiceJob(ItemBundle bundle)
         {
             if (bundle == null || !bundle.HasOwner())
                 return;
 
             if (bundle.IsPaused)
-                return;
-
-            if (bundle.GetStolenItems().Count > 0)
                 return;
 
             if (string.IsNullOrEmpty(activeAccountJobId))
@@ -1549,23 +1550,71 @@ namespace DoThingsBot {
                 case AccountServiceType.Tinkering:
                 case AccountServiceType.Buffing:
                 case AccountServiceType.Brilliance:
+                case AccountServiceType.LostItems:
                     break;
 
                 default:
                     return;
             }
 
+            int outstandingItems;
+
+            if (job.Service == AccountServiceType.LostItems)
+            {
+                try
+                {
+                    var snapshot =
+                        AccountProfileManager.CaptureCurrentLostItems();
+
+                    if (snapshot == null)
+                        throw new InvalidOperationException(
+                            "Recovery scan unavailable.");
+
+                    outstandingItems =
+                        snapshot.GetCount(job.Customer);
+                }
+                catch (Exception ex)
+                {
+                    Util.LogException(ex);
+
+                    AccountDispatcher.FailJob(
+                        job,
+                        "Unable to verify returned items.");
+
+                    activeAccountJobId = null;
+                    return;
+                }
+            }
+            else
+            {
+                outstandingItems =
+                    bundle.GetStolenItems().Count;
+            }
+
+            bool hasLostItems = outstandingItems > 0;
+
+            string reason = hasLostItems
+                ? $"{job.Service} session ended with " +
+                  $"{outstandingItems} outstanding customer items."
+                : $"{job.Service} session finished.";
+
             AccountRuntime.Jobs.UpdateStatus(
                 job.Id,
-                AccountJobStatus.Completed,
-                $"{job.Service} session finished.");
+                hasLostItems
+                    ? AccountJobStatus.Failed
+                    : AccountJobStatus.Completed,
+                reason);
 
             Util.WriteToDebugLog(
-                $"[AccountDispatcher] Completed " +
-                $"{job.Id} | {job.Service} | {job.Customer}");
+                $"[AccountDispatcher] " +
+                $"{job.Id} | {job.Service} | " +
+                $"{job.Customer} | {reason}");
 
             activeAccountJobId = null;
+
+            RequestComponentSnapshot();
         }
+
         public void RequestComponentSnapshot()
         {
             var requestedAt = DateTime.UtcNow.AddSeconds(2);
@@ -1601,6 +1650,7 @@ namespace DoThingsBot {
             try
             {
                 AccountProfileManager.CaptureCurrentComponents();
+
             }
             catch (Exception ex)
             {
@@ -1608,6 +1658,16 @@ namespace DoThingsBot {
 
                 Util.WriteToDebugLog(
                     "[AccountInventory] Automatic scan failed: " +
+                    ex.Message);
+            }
+            try
+            {
+                AccountProfileManager.CaptureCurrentLostItems();
+            }
+            catch (Exception ex)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountLostItems] Scan failed: " +
                     ex.Message);
             }
         }
@@ -1715,6 +1775,12 @@ namespace DoThingsBot {
         {
             if (!CanDispatchAccountJob())
                 return;
+
+            if (job.Service == AccountServiceType.LostItems)
+            {
+                ExecuteAccountLostItems(job);
+                return;
+            }
 
             string command;
             string arguments = job.Argument ?? "";
@@ -1915,12 +1981,13 @@ namespace DoThingsBot {
                     command = "secondary";
                     break;
 
+
                 case AccountServiceType.PortalGem:
 
                     var gems = Config.Portals.PortalGemCommands();
 
                     if (string.IsNullOrWhiteSpace(job.Command) ||
-                        !gems.ContainsKey(job.Command))
+                        !gems.TryGetValue(job.Command, out var gem))
                     {
                         AccountDispatcher.FailJob(
                             job,
@@ -1928,8 +1995,6 @@ namespace DoThingsBot {
 
                         return;
                     }
-
-                    var gem = gems[job.Command];
 
                     if (!string.Equals(
                         gem.Name,
@@ -1943,20 +2008,20 @@ namespace DoThingsBot {
                         return;
                     }
 
-                    if (string.Equals(
-                        gem.Name,
-                        "Facility Hub Portal Gem",
-                        StringComparison.OrdinalIgnoreCase))
+                    if (PortalGemInventory.IsExcluded(gem.Name))
                     {
                         AccountDispatcher.FailJob(
                             job,
-                            "Personal portal gem is not authorized.");
+                            "Portal gem is not authorized.");
 
                         return;
                     }
 
-                    if (Util.GetItemCount(gem.Name) < 1)
+                    if (!PortalGemInventory.TryFind(
+                        gem.Name, out int gemId))
                     {
+                        RequestComponentSnapshot();
+
                         AccountDispatcher.FailJob(
                             job,
                             "Portal gem is no longer available.");
@@ -1964,13 +2029,9 @@ namespace DoThingsBot {
                         return;
                     }
 
-                    // Enable gem execution after the FSM's
-                    // inventory selection has been hardened.
-                    AccountDispatcher.FailJob(
-                        job,
-                        "Automatic gem execution is not enabled yet.");
+                    command = job.Command;
 
-                    return;
+                    break;
 
                 default:
                     return;
@@ -2050,5 +2111,120 @@ namespace DoThingsBot {
             activeAccountJobId = null;
         }
 
+        private void ExecuteAccountLostItems(AccountJob job)
+        {
+            if (!CanDispatchAccountJob())
+                return;
+
+            string current =
+                CoreManager.Current.CharacterFilter.Name;
+
+            if (!string.Equals(
+                current,
+                job.AssignedCharacter,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                AccountDispatcher.FailJob(
+                    job,
+                    "Incorrect character for item recovery.");
+
+                return;
+            }
+
+            try
+            {
+                // Never rely solely on the saved snapshot.
+                var snapshot =
+                    AccountProfileManager.CaptureCurrentLostItems();
+
+                if (snapshot == null)
+                {
+                    AccountDispatcher.FailJob(
+                        job,
+                        "Unable to verify inventory.");
+
+                    return;
+                }
+
+                if (snapshot.GetCount(job.Customer) == 0)
+                {
+                    AccountRuntime.Jobs.UpdateStatus(
+                        job.Id,
+                        AccountJobStatus.Completed,
+                        "No outstanding items remain.");
+
+                    ChatManager.Tell(
+                        job.Customer,
+                        "I no longer have any outstanding " +
+                        "items recorded for you on this character.");
+
+                    return;
+                }
+
+                var bundle = new ItemBundle(job.Customer);
+
+                if (!bundle.DidLoad ||
+                    bundle.GetStolenItems().Count == 0)
+                {
+                    AccountDispatcher.FailJob(
+                        job,
+                        "Unable to verify customer recovery bundle.");
+
+                    return;
+                }
+
+                // Ensure the return FSM will only select items
+                // verified by our live inventory scan.
+                var verifiedIds = new HashSet<int>(
+                    snapshot.Items
+                        .Where(i => string.Equals(
+                            i.Customer,
+                            job.Customer,
+                            StringComparison.OrdinalIgnoreCase))
+                        .Select(i => i.ItemId));
+
+                if (!verifiedIds.SetEquals(
+                    bundle.GetStolenItems()))
+                {
+                    AccountDispatcher.FailJob(
+                        job,
+                        "Recovery inventory does not match " +
+                        "customer records.");
+
+                    return;
+                }
+
+                bundle.SetCraftMode(CraftMode.GiveBackItems);
+
+                if (!AccountRuntime.Jobs.UpdateStatus(
+                    job.Id,
+                    AccountJobStatus.Running,
+                    "Returning customer items."))
+                {
+                    return;
+                }
+
+                activeAccountJobId = job.Id;
+                currentItemBundle = bundle;
+
+                ChatManager.Tell(
+                    job.Customer,
+                    $"I have {verifiedIds.Count} of your items. " +
+                    "Please stand nearby so I can return them.");
+
+                _machine.ChangeState(
+                    new BotTradingState(bundle));
+            }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+
+                activeAccountJobId = null;
+
+                AccountDispatcher.FailJob(
+                    job,
+                    "Unable to start item recovery.");
+            }
+        }
     }
 }

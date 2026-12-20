@@ -135,6 +135,8 @@ namespace DoThingsBot.Accounts
                 case AccountServiceType.Stock:
                 case AccountServiceType.PrimaryPortal:
                 case AccountServiceType.SecondaryPortal:
+                case AccountServiceType.PortalGem:
+                case AccountServiceType.LostItems:
                     return true;
 
                 default:

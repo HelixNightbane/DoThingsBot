@@ -70,6 +70,8 @@ namespace DoThingsBot.Views.Pages
             add.Hit += Add_Hit;
             refresh.Hit += Refresh_Hit;
             saveLow.Hit += SaveLow_Hit;
+            AccountProfileManager.ComponentSnapshotUpdated += SnapshotUpdated;
+
 
             Refresh();
         }
@@ -401,6 +403,10 @@ namespace DoThingsBot.Views.Pages
                 Util.LogException(ex);
             }
         }
+        private void SnapshotUpdated()
+        {
+            Refresh();
+        }
 
         public void Dispose()
         {
@@ -413,6 +419,7 @@ namespace DoThingsBot.Views.Pages
             add.Hit -= Add_Hit;
             refresh.Hit -= Refresh_Hit;
             saveLow.Hit -= SaveLow_Hit;
+            AccountProfileManager.ComponentSnapshotUpdated -= SnapshotUpdated;
         }
     }
 }

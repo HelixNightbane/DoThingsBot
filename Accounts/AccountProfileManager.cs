@@ -758,5 +758,44 @@ namespace DoThingsBot.Accounts
                 update(profile);
             });
         }
+
+        public static CharacterLostItemsSnapshot CaptureCurrentLostItems()
+        {
+            if (Current == null)
+                return null;
+
+            var cf = Decal.Adapter.CoreManager.Current
+                .CharacterFilter;
+
+            if (cf.LoginStatus != 3)
+                return null;
+
+            string characterName = cf.Name;
+
+            var snapshot =
+                CustomerPropertyScanner.Capture();
+
+            Update(profile =>
+            {
+                var character =
+                    FindCharacter(profile, characterName);
+
+                if (!character.IsPresent)
+                {
+                    throw new InvalidOperationException(
+                        "Character not present on account.");
+                }
+
+                character.LostItemsSnapshot = snapshot;
+            });
+
+            Util.WriteToDebugLog(
+                $"[AccountLostItems] {characterName}: " +
+                $"{snapshot.Items.Count} outstanding items " +
+                $"from {snapshot.Items.Select(i => i.Customer).Distinct(StringComparer.OrdinalIgnoreCase).Count()} customers.");
+
+            return snapshot;
+        }
+
     }
 }

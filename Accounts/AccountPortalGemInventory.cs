@@ -77,5 +77,17 @@ namespace DoThingsBot.Accounts
                 .OrderBy(n => n)
                 .ToList();
         }
+        public static int GetActiveCount(string gemName)
+        {
+            var account = AccountProfileManager.Current;
+
+            if (account != null &&
+                account.MultiCharacterEnabled)
+            {
+                return GetAvailableCount(account, gemName);
+            }
+
+            return Util.GetItemCount(gemName);
+        }
     }
 }

@@ -21,6 +21,7 @@ namespace DoThingsBot.Accounts
         public CharacterSupplySnapshot SupplySnapshot { get; set; }
         public CharacterServiceSnapshot ServiceSnapshot { get; set; }
         public CharacterPortalConfiguration PortalConfiguration { get; set; }
+        public CharacterLostItemsSnapshot LostItemsSnapshot { get; set; }
 
         public bool HasService(BotService service)
         {

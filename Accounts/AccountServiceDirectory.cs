@@ -66,6 +66,13 @@ namespace DoThingsBot.Accounts
             if (job == null)
                 return null;
 
+            if (job.Service == AccountServiceType.LostItems)
+            {
+                return AccountLostItems.Resolve(
+                    job,
+                    currentCharacter);
+            }
+
             var candidates = GetAll()
                 .Where(e =>
                     e.Service == job.Service &&

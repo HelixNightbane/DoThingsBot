@@ -50,6 +50,10 @@ namespace DoThingsBot.Accounts
 
             switch (command)
             {
+                case "lostitems":
+                    AccountLostItems.QueueRecovery(customer);
+                    return true;
+
                 case "services":
                     ShowServices(customer);
                     return true;
@@ -210,7 +214,7 @@ namespace DoThingsBot.Accounts
             ChatManager.Tell(
                 customer,
                 "Commands: services, whereto, tinker, buff, " +
-                "brill, stock, queue, canceljob. " +
+                "brill, stock, queue, canceljob, lostitems. " +
                 "Request portals by their destination or command.");
         }
 
