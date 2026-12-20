@@ -1,4 +1,5 @@
-﻿using Decal.Adapter;
+﻿using DoThingsBot.Accounts;
+using Decal.Adapter;
 using Decal.Adapter.Wrappers;
 using DoThingsBot.Chat;
 using System;
@@ -97,7 +98,7 @@ namespace DoThingsBot.Views.Pages {
 
         void ChatManager_ChatCommand(object sender, ChatCommandEventArgs e) {
             try {
-                if (!Config.Bot.Enabled.Value) return;
+                if (!ServiceSettings.BotEnabled) return;
 
                 if (e.Command == "message") {
                     if (e.Arguments == null || e.Arguments.Trim().Length == 0) {

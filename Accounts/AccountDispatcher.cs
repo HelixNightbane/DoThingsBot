@@ -12,12 +12,11 @@ namespace DoThingsBot.Accounts
         {
             var account = AccountProfileManager.Current;
 
-            if (account == null ||
-                !account.MultiCharacterEnabled)
+            if (account == null)
             {
                 return new AccountDispatchPlan
                 {
-                    Reason = "Multi-character mode disabled."
+                    Reason = "No account profile loaded."
                 };
             }
 
@@ -42,7 +41,7 @@ namespace DoThingsBot.Accounts
                 };
             }
 
-            var job = AccountRuntime.Jobs.GetNext();
+            var job = GetNextDispatchableJob();
 
             if (job == null)
             {
@@ -149,16 +148,16 @@ namespace DoThingsBot.Accounts
             bool safeToSwitch,
             Action<AccountJob> executeJob)
         {
-            if (!AccountRuntime.AutomaticDispatchEnabled)
+            if (!ServiceSettings.BotEnabled)
                 return;
 
             var account = AccountProfileManager.Current;
 
-            if (account == null ||
-                !account.MultiCharacterEnabled)
-            {
+            if (account == null)
                 return;
-            }
+
+            safeToSwitch =
+                safeToSwitch && account.MultiCharacterEnabled;
 
             if (DateTime.UtcNow < nextDispatchAtUtc)
                 return;
@@ -195,7 +194,7 @@ namespace DoThingsBot.Accounts
                 return;
             }
 
-            var next = AccountRuntime.Jobs.GetNext();
+            var next = GetNextDispatchableJob();
 
             if (next != null)
             {
@@ -253,6 +252,21 @@ namespace DoThingsBot.Accounts
 
             string currentCharacter =
                 CoreManager.Current.CharacterFilter.Name;
+
+            var account = AccountProfileManager.Current;
+
+            if (account == null)
+                return;
+
+            if (!account.MultiCharacterEnabled &&
+                !string.Equals(
+                    currentCharacter,
+                    job.AssignedCharacter,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                AccountRuntime.Jobs.TryRequeueUnstarted(job.Id);
+                return;
+            }
 
             var provider = AccountRuntime.Services.Resolve(
                 job,
@@ -324,8 +338,10 @@ namespace DoThingsBot.Accounts
         {
             var account = AccountProfileManager.Current;
 
-            if (account == null)
+            if (account == null || !account.MultiCharacterEnabled)
+            {
                 return;
+            }
 
             var receptionist = account.Characters
                 .FirstOrDefault(c =>
@@ -382,6 +398,26 @@ namespace DoThingsBot.Accounts
                 $"[AccountDispatcher] Failed " +
                 $"{job.Id}: {reason}");
         }
+        
+        private static AccountJob GetNextDispatchableJob()
+        {
+            var account = AccountProfileManager.Current;
 
+            if (account == null)
+                return null;
+
+            if (account.MultiCharacterEnabled)
+                return AccountRuntime.Jobs.GetNext();
+
+            string currentCharacter =
+                CoreManager.Current.CharacterFilter.Name;
+
+            return AccountRuntime.Jobs.GetPending()
+                .FirstOrDefault(j =>
+                    j.Status == AccountJobStatus.Queued &&
+                    AccountRuntime.Services.Resolve(
+                        j,
+                        currentCharacter) != null);
+        }
     }
 }

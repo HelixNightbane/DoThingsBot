@@ -60,10 +60,15 @@ namespace DoThingsBot.Accounts
         }
 
         public AccountServiceEntry Resolve(
-            AccountJob job,
-            string currentCharacter)
+    AccountJob job,
+    string currentCharacter)
         {
             if (job == null)
+                return null;
+
+            var account = AccountProfileManager.Current;
+
+            if (account == null)
                 return null;
 
             if (job.Service == AccountServiceType.LostItems)
@@ -77,6 +82,12 @@ namespace DoThingsBot.Accounts
                 .Where(e =>
                     e.Service == job.Service &&
                     e.CanAcceptJob);
+
+            if (!account.MultiCharacterEnabled)
+            {
+                candidates = candidates.Where(e =>
+                    Matches(e.CharacterName, currentCharacter));
+            }
 
             if (!string.IsNullOrWhiteSpace(
                 job.AssignedCharacter))

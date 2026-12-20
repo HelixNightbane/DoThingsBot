@@ -23,7 +23,6 @@ namespace DoThingsBot.Accounts
         { get; set; } =
                 new List<CharacterProfile>();
         public List<AccountJob> Jobs { get; set; } = new List<AccountJob>();
-        public bool AutomaticDispatchEnabled { get; set; }
         public List<string> PortalGems { get; set; }
     = new List<string>();
 
@@ -31,5 +30,7 @@ namespace DoThingsBot.Accounts
 
         public List<string> PortalGemMigratedCharacters
         { get; set; } = new List<string>();
+
+        public bool BotEnabled { get; set; } = false;
     }
 }

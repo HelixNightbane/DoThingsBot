@@ -117,7 +117,7 @@ namespace DoThingsBot.Chat {
 
         void Current_ChatBoxMessage(object sender, ChatTextInterceptEventArgs e) {
             try {
-                if (Config.Bot.Enabled.Value == false) return;
+                if (!ServiceSettings.BotEnabled) return;
                 
                 if (Util.IsChat(e.Text, Util.ChatFlags.PlayerTellsYou)) {
                     Util.WriteToDebugLog(Util.CleanMessage(e.Text));
@@ -290,7 +290,7 @@ namespace DoThingsBot.Chat {
             }
 
             // announcements
-            if (DateTime.UtcNow - lastAnnouncementTime > TimeSpan.FromMinutes(Config.Announcements.SpamInterval.Value) && Config.Bot.Enabled.Value == true) {
+            if (DateTime.UtcNow - lastAnnouncementTime > TimeSpan.FromMinutes(Config.Announcements.SpamInterval.Value) && ServiceSettings.BotEnabled) {
                 if (Config.Announcements.Enabled.Value == true) {
                     lastAnnouncementTime = DateTime.UtcNow;
 

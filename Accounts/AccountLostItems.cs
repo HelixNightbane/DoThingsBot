@@ -25,6 +25,8 @@ namespace DoThingsBot.Accounts
             return account.Characters
                 .Where(c =>
                     c.IsPresent &&
+                    (account.MultiCharacterEnabled ||
+                        Matches(c.Name, current)) &&
                     c.LostItemsSnapshot != null &&
                     c.LostItemsSnapshot.GetCount(customer) > 0)
                 .OrderByDescending(c =>

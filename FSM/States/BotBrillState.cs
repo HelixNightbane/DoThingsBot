@@ -1,4 +1,5 @@
-﻿using DoThingsBot.Lib;
+﻿using DoThingsBot.Accounts;
+using DoThingsBot.Lib;
 using Decal.Adapter;
 using Decal.Adapter.Wrappers;
 using DoThingsBot.Chat;

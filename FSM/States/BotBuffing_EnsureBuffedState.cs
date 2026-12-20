@@ -4,6 +4,7 @@ using DoThingsBot.Chat;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using DoThingsBot.Accounts;
 using static DoThingsBot.Spells;
 
 namespace DoThingsBot.FSM.States {
@@ -205,9 +206,9 @@ namespace DoThingsBot.FSM.States {
             if (itemBundle.GetForceBuffMode() == true) {
                 
                 WantedSpells.AddRange(Config.Bot.GetWantedIdleEnchantments());
-                if (Config.Tinkering.Enabled.Value) WantedSpells.AddRange(Config.Bot.GetWantedTinkerEnchantments());
-                if (Config.Tinkering.Enabled.Value) WantedSpells.AddRange(Config.Bot.GetWantedCraftingEnchantments());
-                if (Config.BuffBot.Enabled.Value) WantedSpells.AddRange(Config.Bot.GetWantedBuffEnchantments());
+                if (ServiceSettings.TinkeringEnabled) WantedSpells.AddRange(Config.Bot.GetWantedTinkerEnchantments());
+                if (ServiceSettings.TinkeringEnabled) WantedSpells.AddRange(Config.Bot.GetWantedCraftingEnchantments());
+                if (ServiceSettings.BuffingEnabled) WantedSpells.AddRange(Config.Bot.GetWantedBuffEnchantments());
             }
             else if (itemBundle.HasOwner()) {
                 if (itemBundle.craftMode == CraftMode.Buff) {

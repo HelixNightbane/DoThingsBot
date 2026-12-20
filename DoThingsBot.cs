@@ -79,7 +79,7 @@ namespace DoThingsBot {
 
         public void Start() {
             if (!CheckSettings()) {
-                Config.Bot.Enabled.Value = false;
+                ServiceSettings.BotEnabled = false;
                 return;
             }
 
@@ -118,7 +118,7 @@ namespace DoThingsBot {
         }
 
         private bool CheckSettings() {
-            if ((Config.Tinkering.Enabled.Value || Config.CraftBot.Enabled.Value) && (Globals.Core.CharacterFilter.CharacterOptions & 0x80000000) == 0) {
+            if ((ServiceSettings.TinkeringEnabled || ServiceSettings.CraftingEnabled) && (Globals.Core.CharacterFilter.CharacterOptions & 0x80000000) == 0) {
                 Util.WriteToChat("Error: You must enable the UseCraftSuccessDialog setting!");
                 return false;
             }
@@ -303,6 +303,7 @@ namespace DoThingsBot {
 
 
             switch (e.Command) {
+
                 case "help":
                     Globals.Stats.AddPlayerCommandIssued(e.PlayerName, e.Command);
                     PrintHelpMessage(e.PlayerName, e.Arguments);
@@ -330,7 +331,7 @@ namespace DoThingsBot {
                     break;
 
                 case "recipe":
-                    if (!Config.CraftBot.Enabled.Value) {
+                    if (!ServiceSettings.CraftingEnabled) {
                         ChatManager.Tell(e.PlayerName, "My crafting bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -339,7 +340,7 @@ namespace DoThingsBot {
                     break;
 
                 case "tool":
-                    if (!Config.CraftBot.Enabled.Value) {
+                    if (!ServiceSettings.CraftingEnabled) {
                         ChatManager.Tell(e.PlayerName, "My crafting bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -348,7 +349,7 @@ namespace DoThingsBot {
                     break;
 
                 case "recipes":
-                    if (!Config.CraftBot.Enabled.Value) {
+                    if (!ServiceSettings.CraftingEnabled) {
                         ChatManager.Tell(e.PlayerName, "My crafting bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -407,7 +408,7 @@ namespace DoThingsBot {
                 //    break;
 
                 case "whereto":
-                    if (!Config.Portals.Enabled.Value) {
+                    if (!ServiceSettings.PortalsEnabled) {
                         ChatManager.Tell(e.PlayerName, "My portal bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -422,7 +423,7 @@ namespace DoThingsBot {
                     break;
 
                 case "primary":
-                    if (!Config.Portals.Enabled.Value) {
+                    if (!ServiceSettings.PortalsEnabled) {
                         ChatManager.Tell(e.PlayerName, "My portal bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -442,7 +443,7 @@ namespace DoThingsBot {
                     break;
 
                 case "secondary":
-                    if (!Config.Portals.Enabled.Value) {
+                    if (!ServiceSettings.PortalsEnabled) {
                         ChatManager.Tell(e.PlayerName, "My portal bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -462,7 +463,7 @@ namespace DoThingsBot {
                     break;
 
                 case "trinket":
-                    if (!Config.Tinkering.Enabled.Value)
+                    if (!ServiceSettings.TinkeringEnabled)
                     {
                         ChatManager.Tell(
                             e.PlayerName,
@@ -498,7 +499,7 @@ namespace DoThingsBot {
                     break;
 
                 case "tinker":
-                    if (!Config.Tinkering.Enabled.Value) {
+                    if (!ServiceSettings.TinkeringEnabled) {
                         ChatManager.Tell(e.PlayerName, "My tinker bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -516,7 +517,7 @@ namespace DoThingsBot {
                     break;
 
                 case "craft":
-                    if (!Config.CraftBot.Enabled.Value) {
+                    if (!ServiceSettings.CraftingEnabled) {
                         ChatManager.Tell(e.PlayerName, "My crafting bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -535,7 +536,7 @@ namespace DoThingsBot {
                     break;
 
                 case "brilliance":
-                    if (!Config.BrillBot.Enabled.Value)
+                    if (!ServiceSettings.BrillianceEnabled)
                     {
                         ChatManager.Tell(e.PlayerName, "My Brilliance casting functionality is currently disabled, sorry!");
                         return;
@@ -557,7 +558,7 @@ namespace DoThingsBot {
                     break;
                 
                 case "brill":
-                    if (!Config.BrillBot.Enabled.Value)
+                    if (!ServiceSettings.BrillianceEnabled)
                     {
                         ChatManager.Tell(e.PlayerName, "My Brilliance casting functionality is currently disabled, sorry!");
                         return;
@@ -579,7 +580,7 @@ namespace DoThingsBot {
                     break;
 
                 case "stock":
-                    if (!Config.Stock.Enabled.Value)
+                    if (!ServiceSettings.StockEnabled)
                     {
                         ChatManager.Tell(e.PlayerName, "My Stock Bot functionality is currently disabled, sorry!");
                         return;
@@ -658,7 +659,7 @@ namespace DoThingsBot {
                     break;
 
                 case "profiles":
-                    if (!Config.BuffBot.Enabled.Value) {
+                    if (!ServiceSettings.BuffingEnabled) {
                         ChatManager.Tell(e.PlayerName, "My buff bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -686,7 +687,7 @@ namespace DoThingsBot {
                     break;
 
                 case "buff":
-                    if (!Config.BuffBot.Enabled.Value)
+                    if (!ServiceSettings.BuffingEnabled)
                     {
                         ChatManager.Tell(e.PlayerName, "My buff bot functionality is currently disabled, sorry!");
                         return;
@@ -777,7 +778,7 @@ namespace DoThingsBot {
                     var allBuffProfiles = Buffs.Buffs.GetAllProfileCommands();
 
                     if (allBuffProfiles.Contains(e.Command)) {
-                        if (!Config.BuffBot.Enabled.Value) {
+                        if (!ServiceSettings.BuffingEnabled) {
                             ChatManager.Tell(e.PlayerName, "My Buff Bot functionality is currently disabled, sorry!");
                             return;
                         }
@@ -810,7 +811,7 @@ namespace DoThingsBot {
 
                     // portal alternative (extra) commands
                     if (e.Command == CharacterPortalConfiguration.Active.PrimaryPortalCommand || e.Command == CharacterPortalConfiguration.Active.SecondaryPortalCommand) {
-                        if (!Config.Portals.Enabled.Value) {
+                        if (!ServiceSettings.PortalsEnabled) {
                             ChatManager.Tell(e.PlayerName, "My portal bot functionality is currently disabled, sorry!");
                             return;
                         }
@@ -841,7 +842,7 @@ namespace DoThingsBot {
 
                     // portal gem commands
                     if (Config.Portals.PortalGemCommands().ContainsKey(e.Command)) {
-                        if (!Config.Portals.Enabled.Value) {
+                        if (!ServiceSettings.PortalsEnabled) {
                             ChatManager.Tell(e.PlayerName, "My Portal Bot functionality is currently disabled, sorry!");
                             return;
                         }
@@ -936,7 +937,7 @@ namespace DoThingsBot {
         }
 
         internal void RespondToWhereTo(string playerName, string arguments="") {
-            if (!Config.Portals.Enabled.Value)
+            if (!ServiceSettings.PortalsEnabled)
             {
                 return;
             }
@@ -1051,27 +1052,27 @@ namespace DoThingsBot {
                 default:
                     ChatManager.Tell(playerName, $"Hello! I am a DoThingsBot. You can issue me the following command profiles to get started:");
 
-                    if (Config.BuffBot.Enabled.Value)
+                    if (ServiceSettings.BuffingEnabled)
                     {
                         ChatManager.Tell(playerName, "'buff' for TreeStats profiles, or 'profiles' to see what buff profiles I support; ");
                     }
-                    if (Config.CraftBot.Enabled.Value)
+                    if (ServiceSettings.CraftingEnabled)
                     {
                         ChatManager.Tell(playerName, "'craft'; ");
                     }
-                    if (Config.Portals.Enabled.Value)
+                    if (ServiceSettings.PortalsEnabled)
                     {
                         ChatManager.Tell(playerName, "'whereto' to see where I can summon; ");
                     }
-                    if (Config.Tinkering.Enabled.Value)
+                    if (ServiceSettings.TinkeringEnabled)
                     {
                         ChatManager.Tell(playerName, "'tinker'; ");
                     }
-                    if (Config.BrillBot.Enabled.Value)
+                    if (ServiceSettings.BrillianceEnabled)
                     {
                         ChatManager.Tell(playerName, "'brill' to get extra Focus; ");
                     }
-                    if (Config.Stock.Enabled.Value)
+                    if (ServiceSettings.StockEnabled)
                     {
                         ChatManager.Tell(playerName, "'stock' to see what items I can restock you with; ");
                     }
@@ -1200,10 +1201,10 @@ namespace DoThingsBot {
             try {
                 if (!IsLoggedIn) return;
                 
-                if (Config.Bot.Enabled.Value == true && !isRunning) {
+                if (ServiceSettings.BotEnabled == true && !isRunning) {
                     Start();
                 }
-                else if (Config.Bot.Enabled.Value == false && isRunning) {
+                else if (ServiceSettings.BotEnabled == false && isRunning) {
                     Stop();
                 }
 
@@ -1551,6 +1552,10 @@ namespace DoThingsBot {
                 case AccountServiceType.Buffing:
                 case AccountServiceType.Brilliance:
                 case AccountServiceType.LostItems:
+                case AccountServiceType.Alchemy:
+                case AccountServiceType.Cooking:
+                case AccountServiceType.Fletching:
+                case AccountServiceType.Stock:
                     break;
 
                 default:
@@ -1709,7 +1714,6 @@ namespace DoThingsBot {
 
                 Util.WriteToDebugLog(
                     $"[DispatchCheck] " +
-                    $"Auto={AccountRuntime.AutomaticDispatchEnabled} | " +
                     $"Multi={AccountProfileManager.Current?.MultiCharacterEnabled} | " +
                     $"NeedsEquipment={needsEquipmentCheck} | " +
                     $"Result={reason ?? "READY"}");
@@ -1796,7 +1800,7 @@ namespace DoThingsBot {
 
                 case AccountServiceType.Tinkering:
 
-                    if (!Config.Tinkering.Enabled.Value)
+                    if (!ServiceSettings.TinkeringEnabled)
                     {
                         AccountDispatcher.FailJob(
                             job, "Tinkering is disabled.");
@@ -1817,7 +1821,7 @@ namespace DoThingsBot {
                 case AccountServiceType.Cooking:
                 case AccountServiceType.Fletching:
 
-                    if (!Config.CraftBot.Enabled.Value)
+                    if (!ServiceSettings.CraftingEnabled)
                     {
                         AccountDispatcher.FailJob(
                             job, "Crafting is disabled.");
@@ -1830,7 +1834,7 @@ namespace DoThingsBot {
 
                 case AccountServiceType.Brilliance:
 
-                    if (!Config.BrillBot.Enabled.Value)
+                    if (!ServiceSettings.BrillianceEnabled)
                     {
                         AccountDispatcher.FailJob(
                             job, "Brilliance is disabled.");
@@ -1843,7 +1847,7 @@ namespace DoThingsBot {
 
                 case AccountServiceType.Buffing:
 
-                    if (!Config.BuffBot.Enabled.Value)
+                    if (!ServiceSettings.BuffingEnabled)
                     {
                         AccountDispatcher.FailJob(
                             job, "Buffing is disabled.");
@@ -1876,7 +1880,7 @@ namespace DoThingsBot {
 
                 case AccountServiceType.Stock:
 
-                    if (!Config.Stock.Enabled.Value)
+                    if (!ServiceSettings.StockEnabled)
                     {
                         AccountDispatcher.FailJob(
                             job, "Stock services are disabled.");
@@ -1934,7 +1938,7 @@ namespace DoThingsBot {
             if (!CanDispatchAccountJob())
                 return;
 
-            if (!Config.Portals.Enabled.Value)
+            if (!ServiceSettings.PortalsEnabled)
             {
                 AccountDispatcher.FailJob(
                     job,

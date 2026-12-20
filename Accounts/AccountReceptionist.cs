@@ -1,8 +1,9 @@
 ﻿
-using System;
-using System.Linq;
 using Decal.Adapter;
 using DoThingsBot.Chat;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace DoThingsBot.Accounts
 {
@@ -15,7 +16,7 @@ namespace DoThingsBot.Accounts
                 var account = AccountProfileManager.Current;
 
                 if (account == null ||
-                    !account.MultiCharacterEnabled)
+                    !ServiceSettings.BotEnabled)
                 {
                     return false;
                 }
@@ -52,6 +53,13 @@ namespace DoThingsBot.Accounts
             {
                 case "lostitems":
                     AccountLostItems.QueueRecovery(customer);
+                    return true;
+
+                case "help":
+                    if (!string.IsNullOrWhiteSpace(arguments))
+                        return false;
+
+                    ShowServices(customer);
                     return true;
 
                 case "services":
@@ -192,30 +200,96 @@ namespace DoThingsBot.Accounts
                 .Where(s =>
                     s.CanAcceptJob &&
                     s.Service != AccountServiceType.Receptionist)
-                .GroupBy(s => s.Service)
-                .OrderBy(g => g.Key.ToString())
+                .Select(s => s.Service)
+                .Distinct()
                 .ToList();
 
-            if (services.Count == 0)
-            {
-                ChatManager.Tell(
-                    customer,
-                    "No account services are currently available.");
+            var available = new List<string>();
+            var commands = new List<string>();
 
-                return;
+            if (services.Contains(AccountServiceType.Tinkering))
+            {
+                available.Add("Tinkering");
+                commands.Add("tinker");
+                commands.Add("trinket");
+            }
+
+            if (services.Contains(AccountServiceType.Alchemy))
+            {
+                available.Add("Alchemy");
+                commands.Add("alchemy");
+            }
+
+            if (services.Contains(AccountServiceType.Cooking))
+            {
+                available.Add("Cooking");
+                commands.Add("cooking");
+            }
+
+            if (services.Contains(AccountServiceType.Fletching))
+            {
+                available.Add("Fletching");
+                commands.Add("fletching");
+            }
+
+            if (services.Contains(AccountServiceType.Buffing))
+            {
+                available.Add("Buffing");
+                commands.Add("buff");
+            }
+
+            if (services.Contains(AccountServiceType.Brilliance))
+            {
+                available.Add("Brilliance");
+                commands.Add("brill");
+            }
+
+            if (services.Contains(AccountServiceType.Stock))
+            {
+                available.Add("Stock");
+                commands.Add("stock");
+            }
+
+            bool hasPortals = services.Any(s =>
+                AccountServiceDirectory.IsPortal(s));
+
+            if (hasPortals)
+            {
+                available.Add("Portals");
+                commands.Add("whereto");
             }
 
             ChatManager.Tell(
                 customer,
-                "Available account services: " +
-                string.Join(", ",
-                    services.Select(g => g.Key.ToString())));
+                available.Count > 0
+                    ? "Available services: " +
+                        string.Join(", ", available) + "."
+                    : "No services are currently available.");
+
+            if (commands.Count > 0)
+            {
+                ChatManager.Tell(
+                    customer,
+                    "Service commands: " +
+                    string.Join(", ", commands) + ".");
+            }
 
             ChatManager.Tell(
                 customer,
-                "Commands: services, whereto, tinker, buff, " +
-                "brill, stock, queue, canceljob, lostitems. " +
-                "Request portals by their destination or command.");
+                "General commands: help, services, queue, " +
+                "canceljob, lostitems, message, about, version.");
+
+            if (hasPortals)
+            {
+                ChatManager.Tell(
+                    customer,
+                    "Request portals by their destination or " +
+                    "command in tells or open chat.");
+            }
+
+            ChatManager.Tell(
+                customer,
+                "Use 'help [command]' for more information. Thanks for using DoThingsBot!");
         }
 
         private static void ShowPortals(
@@ -379,9 +453,7 @@ namespace DoThingsBot.Accounts
                 customer,
                 $"{service} request recorded. " +
                 $"Expected provider: {provider.CharacterName}. " +
-                (AccountRuntime.AutomaticDispatchEnabled
-                    ? "Your request has been queued."
-                    : "Waiting for manual dispatch."));
+                "Your request has been queued.");
 
             ShowQueue(customer);
         }

@@ -169,7 +169,7 @@ namespace DoThingsBot {
 
                 bot.IsLoggedIn = true;
 
-                if (Config.Bot.Enabled.Value == true) {
+                if (ServiceSettings.BotEnabled == true) {
                     bot.Start();
                 }
 
@@ -228,12 +228,12 @@ namespace DoThingsBot {
                 }
 
                 if (e.Text == "/dtb start") {
-                    Config.Bot.Enabled.Value = true;
+                    ServiceSettings.BotEnabled = true;
                     e.Eat = true;
                 }
 
                 if (e.Text == "/dtb stop") {
-                    Config.Bot.Enabled.Value = false;
+                    ServiceSettings.BotEnabled = false;
                     e.Eat = true;
                 }
 

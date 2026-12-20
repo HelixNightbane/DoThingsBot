@@ -174,7 +174,42 @@ namespace DoThingsBot.Accounts
 
             return updated;
         }
+        public bool TryRequeueUnstarted(string jobId)
+        {
+            bool updated = AccountJobStore.Update(
+                GetAccountId(), jobs =>
+                {
+                    var job = jobs.FirstOrDefault(j =>
+                        j.Id == jobId);
 
+                    if (job == null ||
+                        job.IsTerminal ||
+                        job.StartedAtUtc.HasValue)
+                    {
+                        return false;
+                    }
+
+                    if (job.Status != AccountJobStatus.Resolving &&
+                        job.Status != AccountJobStatus.WaitingForCharacter &&
+                        job.Status != AccountJobStatus.SwitchingCharacter)
+                    {
+                        return false;
+                    }
+
+                    job.Status = AccountJobStatus.Queued;
+                    job.StatusMessage =
+                        "Deferred until an eligible provider is available.";
+
+                    job.UpdatedAtUtc = DateTime.UtcNow;
+
+                    return true;
+                });
+
+            if (updated)
+                Changed?.Invoke();
+
+            return updated;
+        }
         public bool CancelQueued(string jobId)
         {
             bool cancelled = AccountJobStore.Update(

@@ -13,12 +13,9 @@ namespace DoThingsBot.Views.Pages
 
         private readonly HudButton refreshServices;
         private readonly HudButton refreshJobs;
-        private readonly HudButton planNext;
-        private readonly HudButton claimNext;
         private readonly HudButton clearHistory;
 
         private readonly HudStaticText status;
-        private readonly HudButton autoDispatch;
         private readonly HudButton cancelActive;
 
         public AccountDashboardPage(MainView mainView)
@@ -35,30 +32,19 @@ namespace DoThingsBot.Views.Pages
             refreshJobs = (HudButton)
                 mainView.view["UIAccountJobsRefresh"];
 
-            planNext = (HudButton)
-                mainView.view["UIAccountJobsPlan"];
-
-            claimNext = (HudButton)
-                mainView.view["UIAccountJobsClaim"];
-
             clearHistory = (HudButton)
                 mainView.view["UIAccountJobsClear"];
 
             status = (HudStaticText)
                 mainView.view["UIAccountJobsStatus"];
-            autoDispatch = (HudButton) 
-                mainView.view["UIAccountJobsAuto"];
+            
             cancelActive = (HudButton)
                 mainView.view["UIAccountJobsCancel"];
 
             cancelActive.Hit += CancelActive_Hit;
 
-            autoDispatch.Hit += AutoDispatch_Hit;
-
             refreshServices.Hit += RefreshServices_Hit;
             refreshJobs.Hit += RefreshJobs_Hit;
-            planNext.Hit += PlanNext_Hit;
-            claimNext.Hit += ClaimNext_Hit;
             clearHistory.Hit += ClearHistory_Hit;
 
             AccountRuntime.ServicesChanged += RefreshServices;
@@ -67,22 +53,7 @@ namespace DoThingsBot.Views.Pages
             RefreshServices();
             RefreshJobs();
         }
-        private void AutoDispatch_Hit(
-            object sender,
-            EventArgs e)
-        {
-            if (AccountProfileManager.Current == null)
-                return;
-
-            AccountRuntime.AutomaticDispatchEnabled =
-                !AccountRuntime.AutomaticDispatchEnabled;
-
-            RefreshAutoDispatch();
-
-            Util.WriteToDebugLog(
-                "[AccountDispatcher] Automatic dispatch: " +
-                AccountRuntime.AutomaticDispatchEnabled);
-        }
+        
         private void CancelActive_Hit(
             object sender,
             EventArgs e)
@@ -117,39 +88,6 @@ namespace DoThingsBot.Views.Pages
             RefreshJobs();
         }
 
-        private void PlanNext_Hit(
-            object sender, EventArgs e)
-        {
-            try
-            {
-                var plan = AccountDispatcher.PlanNext();
-
-                status.Text = plan.CanDispatch
-                    ? $"{plan.Job.Service}: " +
-                      $"{plan.Provider.CharacterName} | " +
-                      plan.Reason
-                    : plan.Reason;
-            }
-            catch (Exception ex)
-            {
-                Util.LogException(ex);
-            }
-        }
-
-        private void ClaimNext_Hit(
-            object sender, EventArgs e)
-        {
-            try
-            {
-                AccountDispatcher.ClaimNext();
-
-                RefreshJobs();
-            }
-            catch (Exception ex)
-            {
-                Util.LogException(ex);
-            }
-        }
 
         private void ClearHistory_Hit(
             object sender, EventArgs e)
@@ -168,8 +106,6 @@ namespace DoThingsBot.Views.Pages
 
         public void RefreshServices()
         {
-            RefreshAutoDispatch();
-
             services.ClearRows();
 
             var entries = AccountRuntime.Services.GetAll()
@@ -241,13 +177,7 @@ namespace DoThingsBot.Views.Pages
                 Util.LogException(ex);
             }
         }
-        private void RefreshAutoDispatch()
-        {
-            autoDispatch.Text =
-                AccountRuntime.AutomaticDispatchEnabled
-                    ? "Auto Dispatch: ON"
-                    : "Auto Dispatch: OFF";
-        }
+        
 
         public void Dispose()
         {
@@ -257,10 +187,7 @@ namespace DoThingsBot.Views.Pages
             cancelActive.Hit -= CancelActive_Hit;
             refreshServices.Hit -= RefreshServices_Hit;
             refreshJobs.Hit -= RefreshJobs_Hit;
-            planNext.Hit -= PlanNext_Hit;
-            claimNext.Hit -= ClaimNext_Hit;
             clearHistory.Hit -= ClearHistory_Hit;
-            autoDispatch.Hit -= AutoDispatch_Hit;
         }
     }
 }

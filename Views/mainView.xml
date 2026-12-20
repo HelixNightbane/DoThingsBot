@@ -5,13 +5,12 @@
       <control progid="DecalControls.Notebook" name="dashboardTabView">
         <page label="Dashboard">
           <control progid="DecalControls.FixedLayout" clipped="">
-            <control progid="DecalControls.Checkbox" name="UIBotEnabled" left="8" top="8" width="140" height="20" text="Bot Enabled" />
-            <control progid="DecalControls.Checkbox" name="UIBotBuffBotEnabled" left="16" top="28" width="140" height="20" text="Enable Buff Bot" />
-            <control progid="DecalControls.Checkbox" name="UIBotCraftBotEnabled" left="16" top="48" width="140" height="20" text="Enable Craft Bot" />
-            <control progid="DecalControls.Checkbox" name="UIBotPortalsEnabled" left="16" top="68" width="140" height="20" text="Enable Portal Bot" />
-            <control progid="DecalControls.Checkbox" name="UIBotTinkerBotEnabled" left="175" top="28" width="140" height="20" text="Enable Tinker Bot" />
-            <control progid="DecalControls.Checkbox" name="UIBotBrillBotEnabled" left="175" top="48" width="140" height="20" text="Enable Brilliance Bot" />
-            <control progid="DecalControls.Checkbox" name="UIBotStockEnabled" left="175" top="68" width="140" height="20" text="Enable Stock Bot" />
+			  <control progid="DecalControls.Checkbox"
+		   name="UIBotEnabled"
+		   left="8" top="8"
+		   width="140" height="20"
+		   text="DTB Enabled"/>
+
             <control progid="DecalControls.StaticText" name="UIImportantHeading" left="95" top="130" width="345" height="20" text="!!! IMPORTANT PLEASE READ !!!" fontstyle="bold" />
             <control progid="DecalControls.StaticText" name="UIImportantTextACWindow" left="30" top="150" width="295" height="40" text="The AC window CANNOT be minimized, but window focus is not required." />
             <control progid="DecalControls.StaticText" name="UIImportantTextIssues" left="14" top="190" width="345" height="20" text="If you encounter an issue please report it on the github page." />
@@ -45,36 +44,22 @@
 					   name="UIAccountJobsLayout">
 
 				  <control progid="DecalControls.PushButton"
-						   name="UIAccountJobsRefresh"
-						   left="5" top="5" width="85" height="20"
-						   text="Refresh"/>
-
-				  <control progid="DecalControls.PushButton"
-						   name="UIAccountJobsPlan"
-						   left="95" top="5" width="100" height="20"
-						   text="Plan Next"/>
-
-				  <control progid="DecalControls.PushButton"
-						   name="UIAccountJobsClaim"
-						   left="200" top="5" width="100" height="20"
-						   text="Claim Next"/>
+							name="UIAccountJobsRefresh"
+							left="5" top="5"
+							width="85" height="20"
+							text="Refresh"/>
 
 				  <control progid="DecalControls.PushButton"
 						   name="UIAccountJobsClear"
-						   left="305" top="5" width="120" height="20"
+						   left="95" top="5"
+						   width="120" height="20"
 						   text="Clear History"/>
-				  
-				  <control progid="DecalControls.PushButton"
-                             name="UIAccountJobsAuto"
-                             left="430" top="5"
-                             width="140" height="20"
-                             text="Auto Dispatch: OFF"/>
 
 				  <control progid="DecalControls.PushButton"
-                         name="UIAccountJobsCancel"
-                         left="430" top="32"
-                         width="140" height="20"
-                         text="Cancel Active Job"/>
+						   name="UIAccountJobsCancel"
+						   left="430" top="5"
+						   width="140" height="20"
+						   text="Cancel Active Job"/>
 
 				  <control progid="DecalControls.StaticText"
 						   name="UIAccountJobsStatus"
@@ -104,12 +89,18 @@
 
 				<control progid="DecalControls.StaticText"
 						 name="UICharacterAccountName"
-						 left="8" top="5" width="280" height="20"
+						 left="8" top="5" width="210" height="20"
 						 text="Account:" fontstyle="bold"/>
+				
+				<control progid="DecalControls.Checkbox"
+						 name="UICharacterDTBEnabled"
+						 left="225" top="5"
+						 width="140" height="20"
+						 text="DTB Enabled"/>
 
 				<control progid="DecalControls.Checkbox"
 						 name="UIAccountMultiCharacterEnabled"
-						 left="300" top="5" width="260" height="20"
+						 left="375" top="5" width="205" height="20"
 						 text="Enable multi-character mode"/>
 
 				<control progid="DecalControls.StaticText"

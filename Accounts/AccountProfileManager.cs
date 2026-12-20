@@ -603,13 +603,6 @@ namespace DoThingsBot.Accounts
 
             return snapshot;
         }
-        public static void SetAutomaticDispatchEnabled(bool enabled)
-        {
-            Update(account =>
-            {
-                account.AutomaticDispatchEnabled = enabled;
-            });
-        }
         public static CharacterPortalConfiguration GetPortalConfiguration(string characterName)
         {
             if (Current == null)
@@ -796,6 +789,12 @@ namespace DoThingsBot.Accounts
 
             return snapshot;
         }
-
+        public static void SetBotEnabled(bool enabled)
+        {
+            Update(account =>
+            {
+                account.BotEnabled = enabled;
+            });
+        }
     }
 }

@@ -15,19 +15,6 @@ namespace DoThingsBot.Accounts
         {
             get;
         } = new PersistentAccountJobQueue();
-        public static bool AutomaticDispatchEnabled
-        {
-            get
-            {
-                return AccountProfileManager.Current
-                    ?.AutomaticDispatchEnabled ?? false;
-            }
-            set
-            {
-                AccountProfileManager
-                    .SetAutomaticDispatchEnabled(value);
-            }
-        }
         public static event Action ServicesChanged;
 
         public static void RefreshServices()
