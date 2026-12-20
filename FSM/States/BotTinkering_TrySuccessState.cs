@@ -121,7 +121,8 @@ namespace DoThingsBot.FSM.States {
                     var currentSalvage = CoreManager.Current.WorldFilter[useItem];
 
                     if (currentSalvage != null &&
-                        currentSalvage.HasIdData)
+                        currentSalvage.HasIdData &&
+                        !Salvage.IsSalvageFP(currentSalvage))
                     {
                         var requiredType =
                             Salvage.GetFromWorldObject(

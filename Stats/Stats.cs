@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-
+using DoThingsBot.Accounts;
 namespace DoThingsBot.Stats {
     public class Stats {
         public Dictionary<string, Dictionary<string, int>> playerSalvageBagsUsed = new Dictionary<string, Dictionary<string, int>>();
@@ -262,7 +262,7 @@ namespace DoThingsBot.Stats {
             var results = new List<string>();
             var bundle = GetItemBundle(playerName);
 
-            if (Config.BuffBot.Enabled.Value) {
+            if (ServiceSettings.BuffingEnabled) {
                 results.Add(string.Format("({0}) BuffBot: Time: {1} | Buffs: {2} | Profiles: {3} | CompsBurned: {4} | Fizzles: {5}",
                     playerName,
                     Util.GetFriendlyTimeDifference(bundle.playerData.totalTimeSpentBuffing),
@@ -272,11 +272,11 @@ namespace DoThingsBot.Stats {
                     bundle.playerData.fizzles));
             }
 
-            if (Config.Portals.Enabled.Value) {
+            if (ServiceSettings.PortalsEnabled) {
                 results.Add(string.Format("Portals: {0}", bundle.playerData.GetTotalPortalsSummoned()));
             }
 
-            if (Config.Tinkering.Enabled.Value) {
+            if (ServiceSettings.TinkeringEnabled) {
                 results.Add(string.Format("TinkerBot: Bags: {0} | Imbues: {1}({2}%) | ImbueSuccessStreak: {3} | ImbueFailureStreak: {4} | HighestFail: {5}% | LowestSuccess: {6}%",
                     bundle.playerData.GetTotalSalvageBagsUsed(),
                     bundle.playerData.GetTotalImbueAttempts(),
@@ -295,7 +295,7 @@ namespace DoThingsBot.Stats {
 
             results.Add(string.Format("(Global) Runtime: ", Util.GetFriendlyTimeDifference(globalStats.uptime)));
 
-            if (Config.BuffBot.Enabled.Value) {
+            if (ServiceSettings.BuffingEnabled) {
                 results.Add(string.Format("BuffBot: Time: {0} | Buffs: {1} | Profiles: {2} | CompsBurned: {4} | Fizzles: {5}",
                     Util.GetFriendlyTimeDifference(globalStats.timeSpentBuffing),
                     globalStats.playerBuffsCasted + globalStats.selfBuffsCasted,
@@ -305,11 +305,11 @@ namespace DoThingsBot.Stats {
                     globalStats.fizzles));
             }
 
-            if (Config.Portals.Enabled.Value) {
+            if (ServiceSettings.PortalsEnabled) {
                 results.Add(string.Format("Portals: {0}", globalStats.GetTotalPortalsSummoned()));
             }
 
-            if (Config.Tinkering.Enabled.Value) {
+            if (ServiceSettings.TinkeringEnabled) {
                 results.Add(string.Format("TinkerBot: Bags: {0} | Imbues: {1}({2}%) | ImbueSuccessStreak: {3} | ImbueFailureStreak: {4} | HighestFail: {5}% | LowestSuccess: {6}%",
                     globalStats.GetTotalSalvageBagsUsed(),
                     globalStats.GetTotalImbueAttempts(),

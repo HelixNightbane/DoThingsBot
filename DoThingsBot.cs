@@ -17,6 +17,7 @@ using System.Xml;
 using System.Linq;
 using System.Reflection.Emit;
 using static DoThingsBot.Config;
+using DoThingsBot.Accounts;
 
 namespace DoThingsBot {
     public class DoThingsBot {
@@ -26,6 +27,8 @@ namespace DoThingsBot {
         public Chat.ChatManager _chatManager;
 
         public Machine _machine;
+        private string activeAccountJobId;
+
 
         public struct PlayerCommand {
             public string PlayerName;
@@ -43,6 +46,7 @@ namespace DoThingsBot {
 
         public bool hasTradeOpen = false;
         public int tradePartnerId = 0;
+        private DateTime nextComponentScanAt = DateTime.UtcNow.AddSeconds(5);
 
         private enum DoThingType {
             Tinker
@@ -75,7 +79,7 @@ namespace DoThingsBot {
 
         public void Start() {
             if (!CheckSettings()) {
-                Config.Bot.Enabled.Value = false;
+                ServiceSettings.BotEnabled = false;
                 return;
             }
 
@@ -114,7 +118,7 @@ namespace DoThingsBot {
         }
 
         private bool CheckSettings() {
-            if ((Config.Tinkering.Enabled.Value || Config.CraftBot.Enabled.Value) && (Globals.Core.CharacterFilter.CharacterOptions & 0x80000000) == 0) {
+            if ((ServiceSettings.TinkeringEnabled || ServiceSettings.CraftingEnabled) && (Globals.Core.CharacterFilter.CharacterOptions & 0x80000000) == 0) {
                 Util.WriteToChat("Error: You must enable the UseCraftSuccessDialog setting!");
                 return false;
             }
@@ -188,7 +192,7 @@ namespace DoThingsBot {
                 lastThought = DateTime.UtcNow;
 
                 Think();
-
+                RefreshComponentSnapshotIfDue();
             }
             catch (Exception ex) { Util.LogException(ex); }
         }
@@ -219,12 +223,32 @@ namespace DoThingsBot {
 
             Util.WriteToChat($"cnd:{e.Command} p:{e.PlayerName} a:{e.Arguments}");
 
-            if (currentItemBundle != null && queue.Count > 0) {
-                currentItemBundle = null;
+            if (string.IsNullOrEmpty(e.Command)) return;
+
+            if (!skipQueue && AccountReceptionist.IsEnabled)
+            {
+                try
+                {
+                    if (AccountReceptionist.TryHandle(
+                        e.PlayerName,
+                        e.Command,
+                        e.Arguments))
+                    {
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Util.LogException(ex);
+
+                    ChatManager.Tell(
+                        e.PlayerName,
+                        "Unable to process the account request.");
+
+                    return;
+                }
             }
 
-            if (string.IsNullOrEmpty(e.Command)) return;
-            
             if (JobSuspensionManager.HasSuspendedJob())
             {
                 ChatManager.Tell(
@@ -277,7 +301,9 @@ namespace DoThingsBot {
                     return;
             }
 
+
             switch (e.Command) {
+
                 case "help":
                     Globals.Stats.AddPlayerCommandIssued(e.PlayerName, e.Command);
                     PrintHelpMessage(e.PlayerName, e.Arguments);
@@ -305,7 +331,7 @@ namespace DoThingsBot {
                     break;
 
                 case "recipe":
-                    if (!Config.CraftBot.Enabled.Value) {
+                    if (!ServiceSettings.CraftingEnabled) {
                         ChatManager.Tell(e.PlayerName, "My crafting bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -314,7 +340,7 @@ namespace DoThingsBot {
                     break;
 
                 case "tool":
-                    if (!Config.CraftBot.Enabled.Value) {
+                    if (!ServiceSettings.CraftingEnabled) {
                         ChatManager.Tell(e.PlayerName, "My crafting bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -323,7 +349,7 @@ namespace DoThingsBot {
                     break;
 
                 case "recipes":
-                    if (!Config.CraftBot.Enabled.Value) {
+                    if (!ServiceSettings.CraftingEnabled) {
                         ChatManager.Tell(e.PlayerName, "My crafting bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -382,7 +408,7 @@ namespace DoThingsBot {
                 //    break;
 
                 case "whereto":
-                    if (!Config.Portals.Enabled.Value) {
+                    if (!ServiceSettings.PortalsEnabled) {
                         ChatManager.Tell(e.PlayerName, "My portal bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -397,7 +423,7 @@ namespace DoThingsBot {
                     break;
 
                 case "primary":
-                    if (!Config.Portals.Enabled.Value) {
+                    if (!ServiceSettings.PortalsEnabled) {
                         ChatManager.Tell(e.PlayerName, "My portal bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -417,7 +443,7 @@ namespace DoThingsBot {
                     break;
 
                 case "secondary":
-                    if (!Config.Portals.Enabled.Value) {
+                    if (!ServiceSettings.PortalsEnabled) {
                         ChatManager.Tell(e.PlayerName, "My portal bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -437,7 +463,7 @@ namespace DoThingsBot {
                     break;
 
                 case "trinket":
-                    if (!Config.Tinkering.Enabled.Value)
+                    if (!ServiceSettings.TinkeringEnabled)
                     {
                         ChatManager.Tell(
                             e.PlayerName,
@@ -473,7 +499,7 @@ namespace DoThingsBot {
                     break;
 
                 case "tinker":
-                    if (!Config.Tinkering.Enabled.Value) {
+                    if (!ServiceSettings.TinkeringEnabled) {
                         ChatManager.Tell(e.PlayerName, "My tinker bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -491,7 +517,7 @@ namespace DoThingsBot {
                     break;
 
                 case "craft":
-                    if (!Config.CraftBot.Enabled.Value) {
+                    if (!ServiceSettings.CraftingEnabled) {
                         ChatManager.Tell(e.PlayerName, "My crafting bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -510,7 +536,7 @@ namespace DoThingsBot {
                     break;
 
                 case "brilliance":
-                    if (!Config.BrillBot.Enabled.Value)
+                    if (!ServiceSettings.BrillianceEnabled)
                     {
                         ChatManager.Tell(e.PlayerName, "My Brilliance casting functionality is currently disabled, sorry!");
                         return;
@@ -532,7 +558,7 @@ namespace DoThingsBot {
                     break;
                 
                 case "brill":
-                    if (!Config.BrillBot.Enabled.Value)
+                    if (!ServiceSettings.BrillianceEnabled)
                     {
                         ChatManager.Tell(e.PlayerName, "My Brilliance casting functionality is currently disabled, sorry!");
                         return;
@@ -554,7 +580,7 @@ namespace DoThingsBot {
                     break;
 
                 case "stock":
-                    if (!Config.Stock.Enabled.Value)
+                    if (!ServiceSettings.StockEnabled)
                     {
                         ChatManager.Tell(e.PlayerName, "My Stock Bot functionality is currently disabled, sorry!");
                         return;
@@ -620,9 +646,12 @@ namespace DoThingsBot {
                     }
 
                     var gems = Config.Portals.GetUniqueGemNames();
-                    foreach (var gem in gems) {
-                        var lowCount = Config.Portals.PortalGemLowCount.Value;
-                        var count = Util.GetItemCount(gem);
+
+                    foreach (var gem in gems)
+                    {
+                        var count =
+                            AccountPortalGemInventory.GetActiveCount(gem);
+
                         comps.Add($"{gem}: {count}");
                     }
 
@@ -630,7 +659,7 @@ namespace DoThingsBot {
                     break;
 
                 case "profiles":
-                    if (!Config.BuffBot.Enabled.Value) {
+                    if (!ServiceSettings.BuffingEnabled) {
                         ChatManager.Tell(e.PlayerName, "My buff bot functionality is currently disabled, sorry!");
                         return;
                     }
@@ -658,7 +687,7 @@ namespace DoThingsBot {
                     break;
 
                 case "buff":
-                    if (!Config.BuffBot.Enabled.Value)
+                    if (!ServiceSettings.BuffingEnabled)
                     {
                         ChatManager.Tell(e.PlayerName, "My buff bot functionality is currently disabled, sorry!");
                         return;
@@ -749,7 +778,7 @@ namespace DoThingsBot {
                     var allBuffProfiles = Buffs.Buffs.GetAllProfileCommands();
 
                     if (allBuffProfiles.Contains(e.Command)) {
-                        if (!Config.BuffBot.Enabled.Value) {
+                        if (!ServiceSettings.BuffingEnabled) {
                             ChatManager.Tell(e.PlayerName, "My Buff Bot functionality is currently disabled, sorry!");
                             return;
                         }
@@ -781,8 +810,8 @@ namespace DoThingsBot {
                     }
 
                     // portal alternative (extra) commands
-                    if (e.Command == Config.Portals.PrimaryPortalExtraCommand.Value || e.Command == Config.Portals.SecondaryPortalExtraCommand.Value) {
-                        if (!Config.Portals.Enabled.Value) {
+                    if (e.Command == CharacterPortalConfiguration.Active.PrimaryPortalCommand || e.Command == CharacterPortalConfiguration.Active.SecondaryPortalCommand) {
+                        if (!ServiceSettings.PortalsEnabled) {
                             ChatManager.Tell(e.PlayerName, "My portal bot functionality is currently disabled, sorry!");
                             return;
                         }
@@ -794,7 +823,7 @@ namespace DoThingsBot {
 
                             CraftMode portalMode;
 
-                            if (e.Command == Config.Portals.PrimaryPortalExtraCommand.Value) {
+                            if (e.Command == CharacterPortalConfiguration.Active.PrimaryPortalCommand) {
                                 portalMode = CraftMode.PrimaryPortal;
                             }
                             else {
@@ -813,7 +842,7 @@ namespace DoThingsBot {
 
                     // portal gem commands
                     if (Config.Portals.PortalGemCommands().ContainsKey(e.Command)) {
-                        if (!Config.Portals.Enabled.Value) {
+                        if (!ServiceSettings.PortalsEnabled) {
                             ChatManager.Tell(e.PlayerName, "My Portal Bot functionality is currently disabled, sorry!");
                             return;
                         }
@@ -908,7 +937,7 @@ namespace DoThingsBot {
         }
 
         internal void RespondToWhereTo(string playerName, string arguments="") {
-            if (!Config.Portals.Enabled.Value)
+            if (!ServiceSettings.PortalsEnabled)
             {
                 return;
             }
@@ -917,8 +946,8 @@ namespace DoThingsBot {
 
             if (string.IsNullOrEmpty(arguments)) {
                 ChatManager.Tell(playerName, String.Format("I am currently tied to {0} and {1}. '/t {2}, primary' for {0}. '/t {2}, secondary' for {1}",
-                    Config.Portals.PrimaryPortalTieLocation.Value,
-                    Config.Portals.SecondaryPortalTieLocation.Value,
+                    CharacterPortalConfiguration.Active.PrimaryPortalLocation,
+                    CharacterPortalConfiguration.Active.SecondaryPortalLocation,
                     CoreManager.Current.CharacterFilter.Name));
 
                 var validPortalCommands = Config.Portals.GetValidPortalGemCommands();
@@ -929,11 +958,11 @@ namespace DoThingsBot {
             else {
                 string willSummon = "";
 
-                if (arguments == Config.Portals.PrimaryPortalExtraCommand.Value) {
-                    willSummon = Config.Portals.PrimaryPortalTieLocation.Value;
+                if (arguments == CharacterPortalConfiguration.Active.PrimaryPortalCommand) {
+                    willSummon = CharacterPortalConfiguration.Active.PrimaryPortalLocation;
                 }
-                else if (arguments == Config.Portals.SecondaryPortalExtraCommand.Value) {
-                    willSummon = Config.Portals.PrimaryPortalTieLocation.Value;
+                else if (arguments == CharacterPortalConfiguration.Active.SecondaryPortalCommand) {
+                    willSummon = CharacterPortalConfiguration.Active.SecondaryPortalLocation;
                 }
                 else if (Config.Portals.PortalGemCommands().ContainsKey(arguments)) {
                     willSummon = Config.Portals.PortalGemCommands()[arguments].Name;
@@ -1023,27 +1052,27 @@ namespace DoThingsBot {
                 default:
                     ChatManager.Tell(playerName, $"Hello! I am a DoThingsBot. You can issue me the following command profiles to get started:");
 
-                    if (Config.BuffBot.Enabled.Value)
+                    if (ServiceSettings.BuffingEnabled)
                     {
                         ChatManager.Tell(playerName, "'buff' for TreeStats profiles, or 'profiles' to see what buff profiles I support; ");
                     }
-                    if (Config.CraftBot.Enabled.Value)
+                    if (ServiceSettings.CraftingEnabled)
                     {
                         ChatManager.Tell(playerName, "'craft'; ");
                     }
-                    if (Config.Portals.Enabled.Value)
+                    if (ServiceSettings.PortalsEnabled)
                     {
                         ChatManager.Tell(playerName, "'whereto' to see where I can summon; ");
                     }
-                    if (Config.Tinkering.Enabled.Value)
+                    if (ServiceSettings.TinkeringEnabled)
                     {
                         ChatManager.Tell(playerName, "'tinker'; ");
                     }
-                    if (Config.BrillBot.Enabled.Value)
+                    if (ServiceSettings.BrillianceEnabled)
                     {
                         ChatManager.Tell(playerName, "'brill' to get extra Focus; ");
                     }
-                    if (Config.Stock.Enabled.Value)
+                    if (ServiceSettings.StockEnabled)
                     {
                         ChatManager.Tell(playerName, "'stock' to see what items I can restock you with; ");
                     }
@@ -1172,10 +1201,10 @@ namespace DoThingsBot {
             try {
                 if (!IsLoggedIn) return;
                 
-                if (Config.Bot.Enabled.Value == true && !isRunning) {
+                if (ServiceSettings.BotEnabled == true && !isRunning) {
                     Start();
                 }
-                else if (Config.Bot.Enabled.Value == false && isRunning) {
+                else if (ServiceSettings.BotEnabled == false && isRunning) {
                     Stop();
                 }
 
@@ -1229,6 +1258,11 @@ namespace DoThingsBot {
                     ChatManager.Think();
 
                     _machine.Think();
+
+                    AccountDispatcher.Think(
+                        CanDispatchAccountJob(),
+                        CanSwitchAccountCharacter(),
+                        ExecuteAccountJob);
 
                     Globals.Stats.Think();
                     Globals.StatsView.Think();
@@ -1486,6 +1520,715 @@ namespace DoThingsBot {
             }
 
             return false;
+        }
+
+        public void FinishAccountServiceJob(ItemBundle bundle)
+        {
+            if (bundle == null || !bundle.HasOwner())
+                return;
+
+            if (bundle.IsPaused)
+                return;
+
+            if (string.IsNullOrEmpty(activeAccountJobId))
+                return;
+
+            var job = AccountRuntime.Jobs.GetActive();
+
+            if (job == null ||
+                job.Id != activeAccountJobId ||
+                job.Status != AccountJobStatus.Running)
+                return;
+
+            if (!string.Equals(
+                job.Customer,
+                bundle.GetOwner(),
+                StringComparison.OrdinalIgnoreCase))
+                return;
+
+            switch (job.Service)
+            {
+                case AccountServiceType.Tinkering:
+                case AccountServiceType.Buffing:
+                case AccountServiceType.Brilliance:
+                case AccountServiceType.LostItems:
+                case AccountServiceType.Alchemy:
+                case AccountServiceType.Cooking:
+                case AccountServiceType.Fletching:
+                case AccountServiceType.Stock:
+                    break;
+
+                default:
+                    return;
+            }
+
+            int outstandingItems;
+
+            if (job.Service == AccountServiceType.LostItems)
+            {
+                try
+                {
+                    var snapshot =
+                        AccountProfileManager.CaptureCurrentLostItems();
+
+                    if (snapshot == null)
+                        throw new InvalidOperationException(
+                            "Recovery scan unavailable.");
+
+                    outstandingItems =
+                        snapshot.GetCount(job.Customer);
+                }
+                catch (Exception ex)
+                {
+                    Util.LogException(ex);
+
+                    AccountDispatcher.FailJob(
+                        job,
+                        "Unable to verify returned items.");
+
+                    activeAccountJobId = null;
+                    return;
+                }
+            }
+            else
+            {
+                outstandingItems =
+                    bundle.GetStolenItems().Count;
+            }
+
+            bool hasLostItems = outstandingItems > 0;
+
+            string reason = hasLostItems
+                ? $"{job.Service} session ended with " +
+                  $"{outstandingItems} outstanding customer items."
+                : $"{job.Service} session finished.";
+
+            AccountRuntime.Jobs.UpdateStatus(
+                job.Id,
+                hasLostItems
+                    ? AccountJobStatus.Failed
+                    : AccountJobStatus.Completed,
+                reason);
+
+            Util.WriteToDebugLog(
+                $"[AccountDispatcher] " +
+                $"{job.Id} | {job.Service} | " +
+                $"{job.Customer} | {reason}");
+
+            activeAccountJobId = null;
+
+            RequestComponentSnapshot();
+        }
+
+        public void RequestComponentSnapshot()
+        {
+            var requestedAt = DateTime.UtcNow.AddSeconds(2);
+
+            if (requestedAt < nextComponentScanAt)
+            {
+                nextComponentScanAt = requestedAt;
+            }
+        }
+        private void RefreshComponentSnapshotIfDue()
+        {
+            DateTime now = DateTime.UtcNow;
+
+            if (!IsLoggedIn ||
+                now < nextComponentScanAt ||
+                AccountProfileManager.Current == null)
+            {
+                return;
+            }
+
+            if (CoreManager.Current.CharacterFilter.LoginStatus != 3 ||
+                CoreManager.Current.Actions.BusyState != 0 ||
+                HasTradeOpen() ||
+                (isRunning &&
+                    (_machine == null || !_machine.IsStrictlyIdle())))
+            {
+                nextComponentScanAt = now.AddSeconds(2);
+                return;
+            }
+
+            nextComponentScanAt = now.AddMinutes(2);
+
+            try
+            {
+                AccountProfileManager.CaptureCurrentComponents();
+
+            }
+            catch (Exception ex)
+            {
+                nextComponentScanAt = now.AddSeconds(30);
+
+                Util.WriteToDebugLog(
+                    "[AccountInventory] Automatic scan failed: " +
+                    ex.Message);
+            }
+            try
+            {
+                AccountProfileManager.CaptureCurrentLostItems();
+            }
+            catch (Exception ex)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountLostItems] Scan failed: " +
+                    ex.Message);
+            }
+        }
+
+        private DateTime nextDispatchDiagnosticUtc =
+    DateTime.MinValue;
+
+        private bool CanDispatchAccountJob()
+        {
+            string reason = null;
+
+            if (!IsLoggedIn)
+                reason = "Not logged in";
+            else if (!isRunning)
+                reason = "Bot not running";
+            else if (_machine == null)
+                reason = "Machine is null";
+            else if (!_machine.IsStrictlyIdle())
+                reason = "FSM not strictly idle";
+            else if (currentItemBundle != null)
+                reason = "Current item bundle exists";
+            else if (CoreManager.Current.Actions.BusyState != 0)
+                reason = "Character busy";
+            else if (HasTradeOpen())
+                reason = "Trade open";
+            else if (queue.Count > 0)
+                reason = "Legacy queue not empty";
+            else if (HasPausedJobs())
+                reason = "Paused jobs exist";
+            else if (JobSuspensionManager.HasSuspendedJob())
+                reason = "Suspended job exists";
+            else if (LoginManager.HasPendingLogin())
+                reason = "Pending login request";
+
+            if (DateTime.UtcNow >= nextDispatchDiagnosticUtc)
+            {
+                nextDispatchDiagnosticUtc =
+                    DateTime.UtcNow.AddSeconds(5);
+
+                Util.WriteToDebugLog(
+                    $"[DispatchCheck] " +
+                    $"Multi={AccountProfileManager.Current?.MultiCharacterEnabled} | " +
+                    $"NeedsEquipment={needsEquipmentCheck} | " +
+                    $"Result={reason ?? "READY"}");
+            }
+
+            return reason == null;
+        }
+        private bool CanSwitchAccountCharacter()
+        {
+            return CanDispatchAccountJob() &&
+                   !needsEquipmentCheck;
+        }
+
+        internal bool TryCancelActiveAccountJob(out string reason)
+        {
+            reason = "";
+
+            if (AccountProfileManager.Current == null)
+            {
+                reason = "No account profile loaded.";
+                return false;
+            }
+
+            var job = AccountRuntime.Jobs.GetActive();
+
+            if (job == null)
+            {
+                reason = "No active account job.";
+                return false;
+            }
+
+            if (!CanDispatchAccountJob())
+            {
+                reason = "Cannot cancel while the bot is busy.";
+                return false;
+            }
+
+            if (!AccountRuntime.Jobs.UpdateStatus(
+                job.Id,
+                AccountJobStatus.Cancelled,
+                "Manually cancelled by operator."))
+            {
+                reason = "Unable to cancel active job.";
+                return false;
+            }
+
+            activeAccountJobId = null;
+
+            ChatManager.Tell(
+                job.Customer,
+                "Your " + job.Service +
+                " request has been cancelled.");
+
+            Util.WriteToDebugLog(
+                $"[AccountDispatcher] Manually cancelled " +
+                $"{job.Id} | {job.Service} | {job.Customer}");
+
+            reason = $"{job.Service} job cancelled.";
+
+            return true;
+        }
+        private void ExecuteAccountJob(AccountJob job)
+        {
+            if (!CanDispatchAccountJob())
+                return;
+
+            if (job.Service == AccountServiceType.LostItems)
+            {
+                ExecuteAccountLostItems(job);
+                return;
+            }
+
+            string command;
+            string arguments = job.Argument ?? "";
+
+            switch (job.Service)
+            {
+                case AccountServiceType.PrimaryPortal:
+                case AccountServiceType.SecondaryPortal:
+                case AccountServiceType.PortalGem:
+
+                    ExecuteAccountPortal(job);
+                    return;
+
+                case AccountServiceType.Tinkering:
+
+                    if (!ServiceSettings.TinkeringEnabled)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Tinkering is disabled.");
+
+                        return;
+                    }
+
+                    command = string.Equals(
+                        job.Command,
+                        "trinket",
+                        StringComparison.OrdinalIgnoreCase)
+                            ? "trinket"
+                            : "tinker";
+
+                    break;
+
+                case AccountServiceType.Alchemy:
+                case AccountServiceType.Cooking:
+                case AccountServiceType.Fletching:
+
+                    if (!ServiceSettings.CraftingEnabled)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Crafting is disabled.");
+
+                        return;
+                    }
+
+                    command = "craft";
+                    break;
+
+                case AccountServiceType.Brilliance:
+
+                    if (!ServiceSettings.BrillianceEnabled)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Brilliance is disabled.");
+
+                        return;
+                    }
+
+                    command = "brill";
+                    break;
+
+                case AccountServiceType.Buffing:
+
+                    if (!ServiceSettings.BuffingEnabled)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Buffing is disabled.");
+
+                        return;
+                    }
+
+                    command = job.Command ?? "buff";
+
+                    if (command == "buff" &&
+                        !Config.BuffBot.EnableTreeStatsBuffs.Value)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "TreeStats buffing is disabled.");
+
+                        return;
+                    }
+
+                    if (command != "buff" &&
+                        !Buffs.Buffs.GetAllProfileCommands()
+                            .Contains(command))
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Buff profile is unavailable.");
+
+                        return;
+                    }
+
+                    break;
+
+                case AccountServiceType.Stock:
+
+                    if (!ServiceSettings.StockEnabled)
+                    {
+                        AccountDispatcher.FailJob(
+                            job, "Stock services are disabled.");
+
+                        return;
+                    }
+
+                    command = "stock";
+                    break;
+
+                default:
+
+                    AccountDispatcher.FailJob(
+                        job, "Unsupported account service.");
+
+                    return;
+            }
+
+            try
+            {
+                activeAccountJobId = job.Id;
+
+                AccountRuntime.Jobs.UpdateStatus(
+                    job.Id,
+                    AccountJobStatus.Running,
+                    "Starting " + command);
+
+                Util.WriteToDebugLog(
+                    $"[AccountDispatcher] Executing " +
+                    $"{job.Id} | {job.Service} | " +
+                    $"{job.Customer} | {command}");
+
+                ProcessCommand(
+                    new ChatCommandEventArgs(
+                        job.Customer,
+                        command,
+                        command + " " + arguments,
+                        arguments),
+                    true);
+            }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+
+                // Keep the persistent job active if execution
+                // may already have begun. Do not retry blindly.
+                Util.WriteToDebugLog(
+                    "[AccountDispatcher] Execution requires " +
+                    "manual inspection: " + job.Id);
+            }
+        }
+
+        private void ExecuteAccountPortal(AccountJob job)
+        {
+            if (!CanDispatchAccountJob())
+                return;
+
+            if (!ServiceSettings.PortalsEnabled)
+            {
+                AccountDispatcher.FailJob(
+                    job,
+                    "Portal bot is disabled.");
+
+                return;
+            }
+
+            string command;
+
+            switch (job.Service)
+            {
+                case AccountServiceType.PrimaryPortal:
+
+                    if (!string.Equals(
+                        CharacterPortalConfiguration.Active.PrimaryPortalLocation,
+                        job.Argument,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Primary portal destination changed.");
+
+                        return;
+                    }
+
+                    command = "primary";
+                    break;
+
+                case AccountServiceType.SecondaryPortal:
+
+                    if (!string.Equals(
+                        CharacterPortalConfiguration.Active.SecondaryPortalLocation,
+                        job.Argument,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Secondary portal destination changed.");
+
+                        return;
+                    }
+
+                    command = "secondary";
+                    break;
+
+
+                case AccountServiceType.PortalGem:
+
+                    var gems = Config.Portals.PortalGemCommands();
+
+                    if (string.IsNullOrWhiteSpace(job.Command) ||
+                        !gems.TryGetValue(job.Command, out var gem))
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Portal gem command is no longer configured.");
+
+                        return;
+                    }
+
+                    if (!string.Equals(
+                        gem.Name,
+                        job.Argument,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Portal gem configuration changed.");
+
+                        return;
+                    }
+
+                    if (PortalGemInventory.IsExcluded(gem.Name))
+                    {
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Portal gem is not authorized.");
+
+                        return;
+                    }
+
+                    if (!PortalGemInventory.TryFind(
+                        gem.Name, out int gemId))
+                    {
+                        RequestComponentSnapshot();
+
+                        AccountDispatcher.FailJob(
+                            job,
+                            "Portal gem is no longer available.");
+
+                        return;
+                    }
+
+                    command = job.Command;
+
+                    break;
+
+                default:
+                    return;
+            }
+
+            try
+            {
+                activeAccountJobId = job.Id;
+
+                AccountRuntime.Jobs.UpdateStatus(
+                    job.Id,
+                    AccountJobStatus.Running,
+                    "Executing " + command);
+
+                Util.WriteToDebugLog(
+                    $"[AccountDispatcher] Starting " +
+                    $"{job.Id} | {job.Customer} | {command}");
+
+                ProcessCommand(
+                    new ChatCommandEventArgs(
+                        job.Customer,
+                        command,
+                        command),
+                    true);
+            }
+            catch (Exception ex)
+            {
+                activeAccountJobId = null;
+
+                Util.LogException(ex);
+
+                AccountDispatcher.FailJob(
+                    job,
+                    "Unable to start portal FSM.");
+            }
+        }
+
+        public void ReportAccountPortalResult(
+            string customer,
+            bool success,
+            string reason)
+        {
+            if (string.IsNullOrWhiteSpace(
+                activeAccountJobId))
+            {
+                return;
+            }
+
+            var job = AccountRuntime.Jobs.GetActive();
+
+            if (job == null ||
+                job.Id != activeAccountJobId ||
+                job.Status != AccountJobStatus.Running)
+            {
+                return;
+            }
+
+            if (!string.Equals(
+                job.Customer,
+                customer,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            AccountRuntime.Jobs.UpdateStatus(
+                job.Id,
+                success
+                    ? AccountJobStatus.Completed
+                    : AccountJobStatus.Failed,
+                reason);
+
+            Util.WriteToDebugLog(
+                $"[AccountDispatcher] Portal result: " +
+                $"{job.Id} | {success} | {reason}");
+
+            activeAccountJobId = null;
+        }
+
+        private void ExecuteAccountLostItems(AccountJob job)
+        {
+            if (!CanDispatchAccountJob())
+                return;
+
+            string current =
+                CoreManager.Current.CharacterFilter.Name;
+
+            if (!string.Equals(
+                current,
+                job.AssignedCharacter,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                AccountDispatcher.FailJob(
+                    job,
+                    "Incorrect character for item recovery.");
+
+                return;
+            }
+
+            try
+            {
+                // Never rely solely on the saved snapshot.
+                var snapshot =
+                    AccountProfileManager.CaptureCurrentLostItems();
+
+                if (snapshot == null)
+                {
+                    AccountDispatcher.FailJob(
+                        job,
+                        "Unable to verify inventory.");
+
+                    return;
+                }
+
+                if (snapshot.GetCount(job.Customer) == 0)
+                {
+                    AccountRuntime.Jobs.UpdateStatus(
+                        job.Id,
+                        AccountJobStatus.Completed,
+                        "No outstanding items remain.");
+
+                    ChatManager.Tell(
+                        job.Customer,
+                        "I no longer have any outstanding " +
+                        "items recorded for you on this character.");
+
+                    return;
+                }
+
+                var bundle = new ItemBundle(job.Customer);
+
+                if (!bundle.DidLoad ||
+                    bundle.GetStolenItems().Count == 0)
+                {
+                    AccountDispatcher.FailJob(
+                        job,
+                        "Unable to verify customer recovery bundle.");
+
+                    return;
+                }
+
+                // Ensure the return FSM will only select items
+                // verified by our live inventory scan.
+                var verifiedIds = new HashSet<int>(
+                    snapshot.Items
+                        .Where(i => string.Equals(
+                            i.Customer,
+                            job.Customer,
+                            StringComparison.OrdinalIgnoreCase))
+                        .Select(i => i.ItemId));
+
+                if (!verifiedIds.SetEquals(
+                    bundle.GetStolenItems()))
+                {
+                    AccountDispatcher.FailJob(
+                        job,
+                        "Recovery inventory does not match " +
+                        "customer records.");
+
+                    return;
+                }
+
+                bundle.SetCraftMode(CraftMode.GiveBackItems);
+
+                if (!AccountRuntime.Jobs.UpdateStatus(
+                    job.Id,
+                    AccountJobStatus.Running,
+                    "Returning customer items."))
+                {
+                    return;
+                }
+
+                activeAccountJobId = job.Id;
+                currentItemBundle = bundle;
+
+                ChatManager.Tell(
+                    job.Customer,
+                    $"I have {verifiedIds.Count} of your items. " +
+                    "Please stand nearby so I can return them.");
+
+                _machine.ChangeState(
+                    new BotTradingState(bundle));
+            }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+
+                activeAccountJobId = null;
+
+                AccountDispatcher.FailJob(
+                    job,
+                    "Unable to start item recovery.");
+            }
         }
     }
 }

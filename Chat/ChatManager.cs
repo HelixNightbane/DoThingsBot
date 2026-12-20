@@ -8,6 +8,8 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using DoThingsBot.Lib;
 using DoThingsBot.Stats;
+using DoThingsBot.Accounts;
+using System.Linq;
 
 namespace DoThingsBot.Chat {
     public class ChatCommandEventArgs : EventArgs {
@@ -115,7 +117,7 @@ namespace DoThingsBot.Chat {
 
         void Current_ChatBoxMessage(object sender, ChatTextInterceptEventArgs e) {
             try {
-                if (Config.Bot.Enabled.Value == false) return;
+                if (!ServiceSettings.BotEnabled) return;
                 
                 if (Util.IsChat(e.Text, Util.ChatFlags.PlayerTellsYou)) {
                     Util.WriteToDebugLog(Util.CleanMessage(e.Text));
@@ -134,17 +136,91 @@ namespace DoThingsBot.Chat {
                         RaiseChatCommandEvent(this, new ChatCommandEventArgs(playerName, command, e.Text));
                     }
                 }
-                else if (Util.IsChat(e.Text, Util.ChatFlags.PlayerSaysLocal)) {
-                    var message = Util.GetMessageFromChat(e.Text);
-                    var playerName = Util.GetSourceOfChat(e.Text);
 
-                    if (message == "whereto") {
-                        Globals.DoThingsBot.RespondToWhereTo(playerName);
+
+                else if (Util.IsChat(e.Text, Util.ChatFlags.PlayerSaysLocal))
+                {
+                    string message = Util.GetMessageFromChat(e.Text);
+                    string playerName = Util.GetSourceOfChat(e.Text);
+
+                    if (string.IsNullOrWhiteSpace(message) ||
+                        string.IsNullOrWhiteSpace(playerName))
+                    {
+                        return;
                     }
-                    else if (message.StartsWith("whereto ")) {
-                        Globals.DoThingsBot.RespondToWhereTo(playerName, message.Replace("whereto ", ""));
+
+                    if (string.Equals(
+                        playerName,
+                        CoreManager.Current.CharacterFilter.Name,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        return;
+                    }
+
+                    message = message.Trim();
+
+                    string[] parts = message.Split(
+                        new[] { ' ' },
+                        2,
+                        StringSplitOptions.RemoveEmptyEntries);
+
+                    string command = parts[0].ToLowerInvariant();
+
+                    string arguments = parts.Length > 1
+                        ? parts[1].Trim()
+                        : "";
+
+                    bool isWhereTo = command == "whereto";
+
+                    // Account-wide portal requests.
+                    // Any enabled account character can receive them.
+                    if (AccountReceptionist.IsEnabled)
+                    {
+                        bool isPortalCommand = AccountRuntime.Services
+                            .GetAvailablePortals()
+                            .Any(p =>
+                                string.Equals(
+                                    p.Command,
+                                    message,
+                                    StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(
+                                    p.Destination,
+                                    message,
+                                    StringComparison.OrdinalIgnoreCase));
+
+                        if (isWhereTo || isPortalCommand)
+                        {
+                            Util.WriteToDebugLog(
+                                $"[AccountChat] Local portal request: " +
+                                $"{playerName} | {message}");
+
+                            AccountReceptionist.TryHandle(
+                                playerName,
+                                command,
+                                arguments);
+                        }
+
+                        return;
+                    }
+
+                    // Preserve original standalone behavior.
+                    if (isWhereTo)
+                    {
+                        if (string.IsNullOrWhiteSpace(arguments))
+                        {
+                            Globals.DoThingsBot.RespondToWhereTo(
+                                playerName);
+                        }
+                        else
+                        {
+                            Globals.DoThingsBot.RespondToWhereTo(
+                                playerName,
+                                arguments.ToLowerInvariant());
+                        }
                     }
                 }
+
+
             }
             catch (Exception ex) { Util.LogException(ex); }
         }
@@ -214,7 +290,7 @@ namespace DoThingsBot.Chat {
             }
 
             // announcements
-            if (DateTime.UtcNow - lastAnnouncementTime > TimeSpan.FromMinutes(Config.Announcements.SpamInterval.Value) && Config.Bot.Enabled.Value == true) {
+            if (DateTime.UtcNow - lastAnnouncementTime > TimeSpan.FromMinutes(Config.Announcements.SpamInterval.Value) && ServiceSettings.BotEnabled) {
                 if (Config.Announcements.Enabled.Value == true) {
                     lastAnnouncementTime = DateTime.UtcNow;
 

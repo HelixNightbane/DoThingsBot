@@ -148,6 +148,12 @@ namespace DoThingsBot.FSM.States {
             }
             switch (itemBundle.GetEquipMode()) {
                 case EquipMode.Idle:
+
+                    Globals.DoThingsBot.needsEquipmentCheck = false;
+
+                    Util.WriteToDebugLog(
+                        "[Equipment] Idle equipment restoration finished.");
+
                     _machine.ChangeState(new BotIdleState());
                     return;
                 case EquipMode.Buff:

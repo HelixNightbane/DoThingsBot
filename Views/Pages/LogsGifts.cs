@@ -6,6 +6,7 @@ using System.Collections;
 using System.IO;
 using System.Text.RegularExpressions;
 using VirindiViewService.Controls;
+using DoThingsBot.Accounts;
 
 namespace DoThingsBot.Views.Pages {
     class LogsGiftsPage : IDisposable {
@@ -99,7 +100,7 @@ namespace DoThingsBot.Views.Pages {
 
 
         private void Current_ChatBoxMessage(object sender, ChatTextInterceptEventArgs e) {
-            if (!Config.Bot.Enabled.Value) return;
+            if (!ServiceSettings.BotEnabled) return;
 
             if (GivesYouRegex.IsMatch(e.Text)) {
                 Match match = GivesYouRegex.Match(e.Text);

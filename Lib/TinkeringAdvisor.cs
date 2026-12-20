@@ -100,10 +100,16 @@ namespace DoThingsBot.Lib
                     Salvage.GetFromWorldObject(wo)
                         .tinkerType;
 
-                // Mixed-skill jobs require a separate
-                // equipment-aware simulation.
-                if (type != snapshot.SkillType)
+                if (!Salvage.IsSalvageFP(wo) &&
+                    type != snapshot.SkillType)
+                {
+                    Util.WriteToDebugLog(
+                        $"[TinkerAdvisor] Mixed skill: " +
+                        $"Expected={snapshot.SkillType}, " +
+                        $"Actual={type}, Item={wo.Name}");
+
                     return results;
+                }
 
                 var salvage = new SimulatedSalvage
                 {

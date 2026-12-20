@@ -58,6 +58,8 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="CharacterRoster.cs" />
+    <Compile Include="CharacterRosterStore.cs" />
     <Compile Include="FilterCore.cs" />
     <Compile Include="FilterHeartbeat.cs" />
     <Compile Include="FilterLog.cs" />

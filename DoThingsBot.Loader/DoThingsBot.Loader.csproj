@@ -10,6 +10,8 @@
     <GenerateAssemblyInfo>True</GenerateAssemblyInfo>
     <RootNamespace>DoThingsBot</RootNamespace>
     <AssemblyName>DoThingsBot.Loader</AssemblyName>
+    <BaseOutputPath></BaseOutputPath>
+    <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
   </PropertyGroup>
   <ItemGroup>
     <COMReference Include="Decal">
