@@ -12,8 +12,11 @@ Brycter
 
 # Installation:
  - Requires Decal / Virindi View System (comes with virindi bundle)
- - Download and run .exe file (default unzip location C:\Games\Decal Plugins\DoThingsBot)
- - Add DoThingsBot.dll to Decal
+ - Download and unzip to  C:\Games\Decal Plugins\DoThingsBot
+ - Add DoThingsBot.dll and DoThingsBot.Filter.dll to Decal
+
+**Alternatively**
+ - Run installer. Will register plugin to default location or update in-place.
     
 # How to use:
  - The AC window cannot be minimized while the bot is running.
@@ -32,6 +35,5 @@ Brycter
 ![](https://i.gyazo.com/2f1cbb53dda27fa07d2ab6b8bf2f53bb.png)
 
 # TODO
- - Calculate success chance on the bot instead of using ingame popup window
  - Tradebot
  - Equipment mana managment
