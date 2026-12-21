@@ -63,7 +63,7 @@ namespace DoThingsBot.FSM.States {
         {
             try
             {
-                if (DateTime.UtcNow - firstThought > TimeSpan.FromSeconds(10))
+                if (DateTime.UtcNow - firstThought > TimeSpan.FromSeconds(30))
                 {
                     if (!didFail)
                     {
@@ -110,14 +110,18 @@ namespace DoThingsBot.FSM.States {
 
                     if (itemsNeedIds)
                     {
+                        Util.WriteToDebugLog(
+                            "[TinkerWait] Waiting for item identification.");
                         return;
                     }
 
                     if (CoreManager.Current.Actions.BusyState != 0)
                     {
+                        Util.WriteToDebugLog(
+                            $"[TinkerWait] BusyState=" +
+                            $"{CoreManager.Current.Actions.BusyState}");
                         return;
                     }
-
                     var currentSalvage = CoreManager.Current.WorldFilter[useItem];
 
                     if (currentSalvage != null &&
