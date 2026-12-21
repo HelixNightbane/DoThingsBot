@@ -1524,27 +1524,70 @@ namespace DoThingsBot {
 
         public void FinishAccountServiceJob(ItemBundle bundle)
         {
+            Util.WriteToDebugLog(
+                "[AccountFinish] FinishAccountServiceJob entered.");
+
             if (bundle == null || !bundle.HasOwner())
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: Bundle missing or has no owner.");
                 return;
+            }
 
             if (bundle.IsPaused)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: Bundle is paused.");
                 return;
-
-            if (string.IsNullOrEmpty(activeAccountJobId))
-                return;
+            }
 
             var job = AccountRuntime.Jobs.GetActive();
 
-            if (job == null ||
-                job.Id != activeAccountJobId ||
-                job.Status != AccountJobStatus.Running)
+            Util.WriteToDebugLog(
+                $"[AccountFinish] Owner={bundle.GetOwner()} | " +
+                $"LocalJobId={activeAccountJobId ?? "NULL"} | " +
+                $"QueueJobId={job?.Id ?? "NULL"} | " +
+                $"Status={job?.Status} | " +
+                $"Customer={job?.Customer} | " +
+                $"Service={job?.Service}");
+
+            if (string.IsNullOrEmpty(activeAccountJobId))
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: No local active job ID.");
                 return;
+            }
+
+            if (job == null)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: No persistent active job.");
+                return;
+            }
+
+            if (job.Id != activeAccountJobId)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: Job ID mismatch.");
+                return;
+            }
+
+            if (job.Status != AccountJobStatus.Running)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: Job is not Running.");
+                return;
+            }
 
             if (!string.Equals(
                 job.Customer,
                 bundle.GetOwner(),
                 StringComparison.OrdinalIgnoreCase))
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: Customer mismatch.");
                 return;
+            }
 
             switch (job.Service)
             {
