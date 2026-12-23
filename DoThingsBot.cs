@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DoThingsBot.Navigation;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -18,6 +19,7 @@ using System.Linq;
 using System.Reflection.Emit;
 using static DoThingsBot.Config;
 using DoThingsBot.Accounts;
+using DoThingsBot.Navigation;
 
 namespace DoThingsBot {
     public class DoThingsBot {
@@ -25,6 +27,7 @@ namespace DoThingsBot {
         public DateTime botStartedAt = DateTime.MinValue;
         
         public Chat.ChatManager _chatManager;
+        internal RecallManager Recalls { get; }
 
         public Machine _machine;
         private string activeAccountJobId;
@@ -47,6 +50,7 @@ namespace DoThingsBot {
         public bool hasTradeOpen = false;
         public int tradePartnerId = 0;
         private DateTime nextComponentScanAt = DateTime.UtcNow.AddSeconds(5);
+        internal PortalNavigator PortalTravel { get; }
 
         private enum DoThingType {
             Tinker
@@ -55,6 +59,8 @@ namespace DoThingsBot {
         public DoThingsBot() {
             _chatManager = new Chat.ChatManager();
             _machine = new Machine();
+            Recalls = new RecallManager();
+            PortalTravel = new PortalNavigator();
 
             CoreManager.Current.RenderFrame += new EventHandler<EventArgs>(Current_RenderFrame);
             CoreManager.Current.WorldFilter.EnterTrade += WorldFilter_EnterTrade;
@@ -127,6 +133,9 @@ namespace DoThingsBot {
         }
 
         public void Stop() {
+
+            MovementController.Stop();
+
             if (!isRunning)
                 return;
 
@@ -135,6 +144,8 @@ namespace DoThingsBot {
             Util.WriteToChat("DoThingsBot stopped");
 
             ChatManager.RaiseChatCommandEvent -= new EventHandler<ChatCommandEventArgs>(ChatManager_ChatCommand);
+            
+            PortalTravel?.Cancel();
 
             _machine.Stop();
             queue.Clear();
@@ -146,6 +157,8 @@ namespace DoThingsBot {
 
         public void Dispose() {
 
+            MovementController.Stop();
+
             CoreManager.Current.RenderFrame -= new EventHandler<EventArgs>(Current_RenderFrame);
             CoreManager.Current.WorldFilter.EnterTrade -= WorldFilter_EnterTrade;
 
@@ -156,7 +169,10 @@ namespace DoThingsBot {
                 _chatManager.Dispose();
             }
 
-            Dispose(true);
+            PortalTravel?.Dispose();
+            Recalls?.Dispose();
+
+            Dispose(true);  
 
             // Use SupressFinalize in case a subclass
             // of this type implements a finalizer.
@@ -182,19 +198,87 @@ namespace DoThingsBot {
 
         DateTime lastThought = DateTime.MinValue;
 
-        void Current_RenderFrame(object sender, EventArgs e) {
-            try {
-                if (!IsLoggedIn) return;
+        void Current_RenderFrame(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!IsLoggedIn)
+                    return;
 
-                if (DateTime.UtcNow - lastThought < TimeSpan.FromMilliseconds(50))
+                if (DateTime.UtcNow - lastThought <
+                    TimeSpan.FromMilliseconds(50))
                     return;
 
                 lastThought = DateTime.UtcNow;
 
+                // FSM-owned travel.
+                // The active bot state is responsible for updating travel.
+                if (TravelController.IsActive &&
+                    TravelController.Owner == TravelOwner.Bot)
+                {
+                    if (!ServiceSettings.BotEnabled ||
+                        !isRunning ||
+                        HasTradeOpen() ||
+                        LoginManager.HasPendingLogin())
+                    {
+                        TravelController.Cancel();
+                    }
+                    else
+                    {
+                        Think();
+                        return;
+                    }
+                }
+
+                // Manual named destination travel.
+                if (TravelController.IsActive)
+                {
+                    if (ServiceSettings.BotEnabled ||
+                        isRunning ||
+                        HasTradeOpen() ||
+                        LoginManager.HasPendingLogin())
+                    {
+                        TravelController.Cancel();
+                    }
+                    else
+                    {
+                        TravelController.Update();
+                        return;
+                    }
+                }
+
+                // Standalone NavMesh navigation.
+                if (NavMeshNavigation.IsActive)
+                {
+                    if (ServiceSettings.BotEnabled ||
+                        isRunning ||
+                        HasTradeOpen() ||
+                        LoginManager.HasPendingLogin())
+                    {
+                        NavMeshNavigation.Stop(
+                            "Normal bot activity is resuming.");
+                    }
+                    else
+                    {
+                        NavMeshNavigation.Update();
+                        return;
+                    }
+                }
+
+                // Standalone recall and portal travel.
+                Recalls.Update();
+                PortalTravel.Update();
+
+                if (Recalls.IsActive || PortalTravel.IsActive)
+                    return;
+
                 Think();
                 RefreshComponentSnapshotIfDue();
             }
-            catch (Exception ex) { Util.LogException(ex); }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+            }
         }
 
         void ChatManager_ChatCommand(object sender, ChatCommandEventArgs e) {
@@ -1197,79 +1281,112 @@ namespace DoThingsBot {
         DateTime lastDequeue = DateTime.UtcNow;
         internal bool needsEquipmentCheck = true;
 
-        void Think() {
-            try {
-                if (!IsLoggedIn) return;
-                
-                if (ServiceSettings.BotEnabled == true && !isRunning) {
+        void Think()
+        {
+            try
+            {
+                if (!IsLoggedIn)
+                    return;
+
+                // Start or stop the bot as needed.
+                if (ServiceSettings.BotEnabled && !isRunning)
+                {
                     Start();
                 }
-                else if (ServiceSettings.BotEnabled == false && isRunning) {
+                else if (!ServiceSettings.BotEnabled && isRunning)
+                {
                     Stop();
                 }
 
-                if (isRunning)
+                if (!isRunning)
+                    return;
+
+                // Safety checks.
+                DangerousMonsterDetector.Think();
+
+                // Resume suspended jobs before accepting new work.
+                if (JobSuspensionManager.HasSuspendedJob() &&
+                    _machine.IsInState("BotIdleState"))
                 {
-                    if (JobSuspensionManager.HasSuspendedJob() &&
-                        _machine.IsInState("BotIdleState"))
+                    if (_machine.IsStrictlyIdle())
                     {
-                        if (_machine.IsStrictlyIdle())
-                        {
-                            TryResumeSuspendedJob();
-                        }
-
-                        return;
+                        TryResumeSuspendedJob();
                     }
 
-                    DangerousMonsterDetector.Think();
-
-                    if (_machine.IsStrictlyIdle() && DateTime.UtcNow - lastDequeue > TimeSpan.FromMilliseconds(1000)) {
-                        if (queue.Count > 0) {
-                            if (!HasPausedJobs() || !TryResumePausedJob()) {
-                                lastDequeue = DateTime.UtcNow;
-                                var parts = queue[0].Command.Split(' ');
-
-                                var command = "";
-                                var arguments = "";
-
-                                if (parts.Length == 1) {
-                                    command = parts[0];
-                                    ProcessCommand(new ChatCommandEventArgs(queue[0].PlayerName, command, queue[0].Command), true);
-                                }
-                                else {
-                                    command = parts[0];
-                                    var p2 = (new List<string>(parts));
-                                    p2.RemoveAt(0);
-                                    arguments = string.Join(" ", p2.ToArray());
-                                    ProcessCommand(new ChatCommandEventArgs(queue[0].PlayerName, command, queue[0].Command, arguments), true);
-                                }
-
-                                queue.RemoveAt(0);
-                                SaveQueue();
-                            }
-                        }
-                        else {
-                            if (HasPausedJobs()) {
-                                TryResumePausedJob();
-                            }
-                        }
-                    }
-
-                    ChatManager.Think();
-
-                    _machine.Think();
-
-                    AccountDispatcher.Think(
-                        CanDispatchAccountJob(),
-                        CanSwitchAccountCharacter(),
-                        ExecuteAccountJob);
-
-                    Globals.Stats.Think();
-                    Globals.StatsView.Think();
-                    LostItems.Think();
+                    return;
                 }
+
+                // Process the local job queue.
+                if (_machine.IsStrictlyIdle() &&
+                    DateTime.UtcNow - lastDequeue >
+                    TimeSpan.FromMilliseconds(1000))
+                {
+                    if (queue.Count > 0)
+                    {
+                        if (!HasPausedJobs() || !TryResumePausedJob())
+                        {
+                            lastDequeue = DateTime.UtcNow;
+
+                            var job = queue[0];
+                            var parts = job.Command.Split(' ');
+
+                            var command = parts[0];
+
+                            if (parts.Length == 1)
+                            {
+                                ProcessCommand(
+                                    new ChatCommandEventArgs(
+                                        job.PlayerName,
+                                        command,
+                                        job.Command),
+                                    true);
+                            }
+                            else
+                            {
+                                var p2 = new List<string>(parts);
+                                p2.RemoveAt(0);
+
+                                var arguments = string.Join(" ", p2.ToArray());
+
+                                ProcessCommand(
+                                    new ChatCommandEventArgs(
+                                        job.PlayerName,
+                                        command,
+                                        job.Command,
+                                        arguments),
+                                    true);
+                            }
+
+                            queue.RemoveAt(0);
+                            SaveQueue();
+                        }
+                    }
+                    else if (HasPausedJobs())
+                    {
+                        TryResumePausedJob();
+                    }
+                }
+
+                // Chat and state machine processing.
+                ChatManager.Think();
+
+                _machine.Think();
+
+                // Account-level job dispatching.
+                AccountDispatcher.Think(
+                    CanDispatchAccountJob(),
+                    CanSwitchAccountCharacter(),
+                    ExecuteAccountJob);
+
+                // Background maintenance.
+                Globals.Stats.Think();
+                Globals.StatsView.Think();
+                LostItems.Think();
             }
-            catch (Exception ex) { Util.LogException(ex); }
+            catch (Exception ex)
+            {
+                Util.LogException(ex);
+            }
         }
 
         private bool HasPausedJobs() {
@@ -1524,27 +1641,70 @@ namespace DoThingsBot {
 
         public void FinishAccountServiceJob(ItemBundle bundle)
         {
+            Util.WriteToDebugLog(
+                "[AccountFinish] FinishAccountServiceJob entered.");
+
             if (bundle == null || !bundle.HasOwner())
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: Bundle missing or has no owner.");
                 return;
+            }
 
             if (bundle.IsPaused)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: Bundle is paused.");
                 return;
-
-            if (string.IsNullOrEmpty(activeAccountJobId))
-                return;
+            }
 
             var job = AccountRuntime.Jobs.GetActive();
 
-            if (job == null ||
-                job.Id != activeAccountJobId ||
-                job.Status != AccountJobStatus.Running)
+            Util.WriteToDebugLog(
+                $"[AccountFinish] Owner={bundle.GetOwner()} | " +
+                $"LocalJobId={activeAccountJobId ?? "NULL"} | " +
+                $"QueueJobId={job?.Id ?? "NULL"} | " +
+                $"Status={job?.Status} | " +
+                $"Customer={job?.Customer} | " +
+                $"Service={job?.Service}");
+
+            if (string.IsNullOrEmpty(activeAccountJobId))
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: No local active job ID.");
                 return;
+            }
+
+            if (job == null)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: No persistent active job.");
+                return;
+            }
+
+            if (job.Id != activeAccountJobId)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: Job ID mismatch.");
+                return;
+            }
+
+            if (job.Status != AccountJobStatus.Running)
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: Job is not Running.");
+                return;
+            }
 
             if (!string.Equals(
                 job.Customer,
                 bundle.GetOwner(),
                 StringComparison.OrdinalIgnoreCase))
+            {
+                Util.WriteToDebugLog(
+                    "[AccountFinish] Skipped: Customer mismatch.");
                 return;
+            }
 
             switch (job.Service)
             {
@@ -1675,6 +1835,15 @@ namespace DoThingsBot {
                     "[AccountLostItems] Scan failed: " +
                     ex.Message);
             }
+        }
+
+        internal bool CanStartStickyTravel()
+        {
+            return CanDispatchAccountJob() &&
+                   !TravelController.IsActive &&
+                   !NavMeshNavigation.IsActive &&
+                   !Recalls.IsActive &&
+                   !PortalTravel.IsActive;
         }
 
         private DateTime nextDispatchDiagnosticUtc =

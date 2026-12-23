@@ -40,13 +40,23 @@ namespace DoThingsBot.FSM.States {
             if (DateTime.UtcNow - lastThought > TimeSpan.FromSeconds(5)) {
                 lastThought = DateTime.UtcNow;
 
-                var wanderDistance = BotStickyState.GetDistanceToStickySpot();
-                if (Config.Bot.EnableStickySpot.Value && wanderDistance > Config.Bot.StickySpotMaxDistance.Value && wanderDistance < 100) {
-                    Util.WriteToChat($"Bot has wandered {wanderDistance} (max {Config.Bot.StickySpotMaxDistance.Value}). Switching to BotStickyState");
+                if (Config.Bot.EnableStickySpot.Value &&
+                    DateTime.UtcNow >=
+                        machine.GetDateTimeValue("stickyRetryAfterUtc") &&
+                    BotStickyState.ShouldReturnToStickySpot() &&
+                    Globals.DoThingsBot.CanStartStickyTravel())
+                {
+                    var wanderDistance =
+                        BotStickyState.GetDistanceToStickySpot();
+
+                    Util.WriteToDebugLog(
+                        $"[Sticky] Distance: {wanderDistance:F2}m. " +
+                        "Returning to sticky point.");
+
                     machine.ChangeState(new BotStickyState());
                     return;
                 }
-                
+
                 Globals.Core.Actions.FaceHeading(Config.Bot.DefaultHeading.Value, true);
 
                 if (DateTime.UtcNow - machine.GetDateTimeValue("lastBuffCheck") > TimeSpan.FromSeconds(60)) {

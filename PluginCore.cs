@@ -1,4 +1,5 @@
-﻿using Decal.Adapter;
+﻿using DoThingsBot.Navigation;
+using Decal.Adapter;
 using Decal.Adapter.Messages;
 using Decal.Adapter.Wrappers;
 using Decal.Filters;
@@ -11,6 +12,7 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using DoThingsBot.Accounts;
+using DoThingsBot.Navigation;
 
 namespace DoThingsBot {
     //Attaches events from core
@@ -98,6 +100,9 @@ namespace DoThingsBot {
                 CoreManager.Current.CommandLineText -= new EventHandler<ChatParserInterceptEventArgs>(Current_CommandLineText);
 
                 CoreManager.Current.CharacterFilter.LoginComplete -= CharacterFilter_LoginComplete;
+                
+                MovementController.Stop();
+                NavMeshNavigation.Reset();
 
                 if (bot != null) bot.Dispose();
                 if (Globals.StatsView != null) {
@@ -186,6 +191,8 @@ namespace DoThingsBot {
             try {
 
                 AccountProfileManager.Clear();
+                MovementController.Stop();
+                NavMeshNavigation.Reset();
 
                 if (bot.isRunning) {
                     bot.Stop();
@@ -207,6 +214,11 @@ namespace DoThingsBot {
 
         void Current_CommandLineText(object sender, ChatParserInterceptEventArgs e) {
             try {
+                if (NavigationLocationCommands.TryHandle(e.Text))
+                {
+                    e.Eat = true;
+                    return;
+                }
                 if (LoginCommands.TryHandle(
                     e.Text,
                     () => Globals.DoThingsBot != null &&
@@ -223,16 +235,265 @@ namespace DoThingsBot {
                     return;
                 }
 
+                if (e.Text.StartsWith(
+                    "/dtb navto ",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Eat = true;
+
+                    if (bot == null ||
+                        bot.isRunning ||
+                        ServiceSettings.BotEnabled ||
+                        bot.HasTradeOpen() ||
+                        LoginManager.HasPendingLogin())
+                    {
+                        Util.WriteToChat(
+                            "[Travel] Stop DTB before travel testing.");
+
+                        return;
+                    }
+
+                    string locationName =
+                        e.Text.Substring("/dtb navto ".Length).Trim();
+
+                    TravelController.Start(locationName);
+
+                    return;
+                }
+
+                if (e.Text.Equals(
+                    "/dtb doortest",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Eat = true;
+                    DoorNavigator.Test();
+                    return;
+                }
+
+                if (e.Text.Equals("/dtb navmark", StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Eat = true;
+                    NavMeshNavigation.Mark();
+                    return;
+                }
+
+                if (e.Text.Equals(
+                    "/dtb navgoto", StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Eat = true;
+
+                    if (bot == null ||
+                        bot.isRunning ||
+                        ServiceSettings.BotEnabled ||
+                        bot.HasTradeOpen() ||
+                        LoginManager.HasPendingLogin())
+                    {
+                        Util.WriteToChat(
+                            "[Nav] Stop DTB and finish trades before navigation testing.");
+
+                        return;
+                    }
+
+                    NavMeshNavigation.GoToMarked();
+                    return;
+                }
+
+                if (e.Text.Equals(
+                    "/dtb navstop", StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Eat = true;
+                    TravelController.Cancel();
+                    NavMeshNavigation.Stop("Cancelled.");
+                    return;
+                }
+
+                if (e.Text.Equals(
+                    "/dtb navstatus", StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Eat = true;
+                    NavMeshNavigation.PrintStatus();
+                    return;
+                }
+                if (e.Text == "/dtb navmesh")
+                {
+                    e.Eat = true;
+
+                    NavMeshSmokeTest.Run();
+
+                    return;
+                }
+                if (e.Text == "/dtb dattest")
+                {
+                    e.Eat = true;
+                    DatGeometryTest.Run();
+                    return;
+                }
+                if (e.Text == "/dtb enterportal")
+                {
+                    e.Eat = true;
+
+                    if (bot == null || !bot.IsLoggedIn || bot.isRunning)
+                    {
+                        Util.WriteToChat(
+                            "Stop the bot before testing portal navigation.");
+                        return;
+                    }
+
+                    if (bot.Recalls.IsActive)
+                    {
+                        Util.WriteToChat("Recall already in progress.");
+                        return;
+                    }
+
+                    int id = CoreManager.Current.Actions.CurrentSelection;
+
+                    if (!bot.PortalTravel.TryStart(id))
+                    {
+                        Util.WriteToChat(
+                            "Unable to navigate to selected portal.");
+                    }
+
+                    return;
+                }
+                if (e.Text.Equals(
+                    "/dtb recalls",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Eat = true;
+
+                    if (bot == null || !bot.IsLoggedIn)
+                        return;
+
+                    var destinations = bot.Recalls.Destinations;
+
+                    if (destinations.Count == 0)
+                    {
+                        Util.WriteToChat(
+                            "No recall destinations learned.");
+                        return;
+                    }
+
+                    Util.WriteToChat("Known recall destinations:");
+
+                    foreach (var destination in destinations)
+                    {
+                        string location = destination.IsInterior
+                            ? $"Interior (0x{destination.Landcell:X8})"
+                            : $"{destination.NorthSouth:F4}, " +
+                              $"{destination.EastWest:F4}";
+
+                        Util.WriteToChat(
+                            $"{destination.Command}: {location}");
+                    }
+
+                    return;
+                }
+                if (e.Text.StartsWith(
+
+                    "/dtb recall ",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Eat = true;
+
+                    if (bot == null || !bot.IsLoggedIn || bot.isRunning)
+                    {
+                        Util.WriteToChat(
+                            "Stop the bot before testing recalls.");
+                        return;
+                    }
+
+                    string recall = e.Text.Substring(
+                        "/dtb recall ".Length).Trim();
+
+                    if (!bot.Recalls.TryStart(recall))
+                    {
+                        Util.WriteToChat(
+                            "Recall unavailable or invalid. " +
+                            "Options: ls, lifestone, mp, hr, hom, alh");
+                    }
+
+                    return;
+                }
+
+                if (e.Text == "/dtb move")
+                {
+                    e.Eat = true;
+
+                    if (bot == null || !bot.IsLoggedIn || bot.isRunning)
+                    {
+                        Util.WriteToChat("Stop the bot before testing movement.");
+                        return;
+                    }
+
+                    if (MovementController.StartForward())
+                        Util.WriteToChat("Movement started.");
+                    else
+                        Util.WriteToChat("Unable to start movement.");
+
+                    return;
+                }
+
+                if (e.Text == "/dtb halt")
+                {
+                    e.Eat = true;
+
+                    MovementController.Stop();
+
+                    Util.WriteToChat("Movement stopped.");
+                    return;
+                }
+                if (e.Text == "/dtb pos")
+                {
+                    e.Eat = true;
+
+                    if (!WorldPosition.TryGetCurrent(out var pos))
+                    {
+                        Util.WriteToChat("Unable to read current position.");
+                        return;
+                    }
+
+                    var decal = CoreManager.Current.WorldFilter[
+                        CoreManager.Current.CharacterFilter.Id
+                    ].Coordinates();
+
+                    var sticky = WorldPosition.FromMapCoordinates(
+                        Config.Bot.StickySpotNS.Value,
+                        Config.Bot.StickySpotEW.Value);
+
+                    Util.WriteToChat(
+                        $"Landcell: 0x{pos.Landcell:X8}");
+
+                    Util.WriteToChat(
+                        $"World: X={pos.X:F3}, Y={pos.Y:F3}, Z={pos.Z:F3}");
+
+                    Util.WriteToChat(
+                        $"Physics: {pos.NorthSouth:F5}, {pos.EastWest:F5}");
+
+                    Util.WriteToChat(
+                        $"Decal: {decal.NorthSouth:F5}, {decal.EastWest:F5}");
+
+                    Util.WriteToChat(
+                        $"Sticky distance: {pos.DistanceTo(sticky):F2}m");
+
+                    Util.WriteToChat(
+                        $"Sticky heading: {pos.HeadingTo(sticky):F2}");
+
+                    return;
+                }
+
                 if (e.Text == "/dtb test") {
                     e.Eat = true;
                 }
 
                 if (e.Text == "/dtb start") {
                     ServiceSettings.BotEnabled = true;
+                    MovementController.Stop();
                     e.Eat = true;
                 }
 
                 if (e.Text == "/dtb stop") {
+                    TravelController.Cancel();
+                    NavMeshNavigation.Stop("DTB stopped.");
                     ServiceSettings.BotEnabled = false;
                     e.Eat = true;
                 }

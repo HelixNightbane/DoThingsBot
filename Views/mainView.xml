@@ -805,16 +805,70 @@
             <control progid="DecalControls.PushButton" name="UIManageBotSpellProfiles" left="100" top="120" width="150" height="20" text="Manage Bot Spell Profiles" fontstyle="bold" />
           </control>
         </page>
-        <page label="Navigation">
-          <control progid="DecalControls.FixedLayout" clipped="">
-            <control progid="DecalControls.Checkbox" name="UIEnableNav" left="8" top="16" width="228" height="16" text="Enable Navigation" />
-            <control progid="DecalControls.StaticText" name="UINavStickyPointLabel" left="8" top="64" width="64" height="16" text="Sticky Point:" />
-            <control progid="DecalControls.StaticText" name="UINavStickyPoint" left="80" top="64" width="160" height="16" text="None" />
-            <control progid="DecalControls.PushButton" name="UINavSetStickyPoint" left="248" top="56" width="96" height="24" text="Set Sticky Point" />
-            <control progid="DecalControls.StaticText" name="UINavMinDistanceLabel" left="8" top="128" width="252" height="16" text="Max distance to StickyPoint before navigating:" />
-            <control progid="DecalControls.Edit" name="UINavMaxDistance" left="260" top="128" width="84" height="16" text="" />
-          </control>
-        </page>
+		  <page label="Navigation">
+			  <control progid="DecalControls.FixedLayout" clipped="">
+
+				  <control progid="DecalControls.Checkbox"
+						   name="UIEnableNav"
+						   left="8" top="16"
+						   width="240" height="16"
+						   text="Enable Navigation" />
+
+				  <control progid="DecalControls.StaticText"
+						   name="UINavStickyPointLabel"
+						   left="8" top="52"
+						   width="72" height="16"
+						   text="Sticky Point:" />
+
+				  <control progid="DecalControls.StaticText"
+						   name="UINavStickyPoint"
+						   left="88" top="52"
+						   width="160" height="16"
+						   text="None" />
+
+				  <control progid="DecalControls.PushButton"
+						   name="UINavSetStickyPoint"
+						   left="260" top="46"
+						   width="110" height="24"
+						   text="Set Sticky Point" />
+
+				  <control progid="DecalControls.StaticText"
+						   name="UINavMinDistanceLabel"
+						   left="8" top="88"
+						   width="252" height="16"
+						   text="Maximum wander distance (meters):" />
+
+				  <control progid="DecalControls.Edit"
+						   name="UINavMaxDistance"
+						   left="260" top="88"
+						   width="84" height="16"
+						   text="" />
+
+				  <control progid="DecalControls.Checkbox"
+						   name="UIEnableStickyRecall"
+						   left="8" top="128"
+						   width="240" height="16"
+						   text="Enable recall recovery" />
+
+				  <control progid="DecalControls.StaticText"
+						   name="UIStickyRecallLabel"
+						   left="8" top="160"
+						   width="100" height="16"
+						   text="Nearest recall:" />
+
+				  <control progid="DecalControls.Choice"
+						   name="UIStickyRecallMethod"
+						   left="112" top="158"
+						   width="258" height="20" />
+
+				  <control progid="DecalControls.StaticText"
+						   name="UINavStatus"
+						   left="8" top="196"
+						   width="550" height="18"
+						   text="" />
+
+			  </control>
+		  </page>
         <page label="Components">
           <control progid="DecalControls.FixedLayout" name="UIComponentsTabLayout" clipped="">
             <control progid="DecalControls.StaticText" name="UILowComponentsHeader" left="8" top="8" width="180" height="20" text="Low Component Warning Levels" />
