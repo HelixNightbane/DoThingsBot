@@ -31,7 +31,10 @@ namespace DoThingsBot {
             public static Setting<bool> AnnounceLowComponentsAfterJob;
             public static Setting<bool> EnableResetCommand;
             public static Setting<bool> EnableStickySpot;
+            public static Setting<string> StickySpotPosition;
             public static Setting<double> StickySpotMaxDistance;
+            public static Setting<bool> StickyRecallEnabled;
+            public static Setting<string> StickyRecallMethod;
             public static Setting<double> StickySpotNS;
             public static Setting<double> StickySpotEW;
 
@@ -69,7 +72,8 @@ namespace DoThingsBot {
                 StickySpotMaxDistance = new Setting<double>("Config/Bot/StickySpotMaxDistance", "Max distance in meters away from the bot starting position until it will attempt to navigate back to its starting position.", 1);
                 StickySpotNS = new Setting<double>("Config/Bot/StickySpotNS", "NorthSouth coordinates for sticky spot.", 0);
                 StickySpotEW = new Setting<double>("Config/Bot/StickySpotEW", "EastWest coordinates for sticky spot.", 0);
-
+                StickyRecallEnabled = new Setting<bool>("Config/Bot/StickyRecallEnabled", "Allow the bot to recall when it cannot navigate back to its sticky point.", false);
+                StickyRecallMethod = new Setting<string>("Config/Bot/StickyRecallMethod", "Recall method used to return to the sticky point.", "/mp");
                 PrismaticTaperLowCount = new Setting<int>("Config/Bot/PrismaticTaperLowCount", "Warn when Pristmatic Tapers fall below this amount (0 disables)", 100);
                 LeadScarabLowCount = new Setting<int>("Config/Bot/LeadScarabLowCount", "Warn when Lead Scarabs fall below this amount (0 disables)", 0);
                 IronScarabLowCount = new Setting<int>("Config/Bot/IronScarabLowCount", "Warn when Iron Scarabs fall below this amount (0 disables)", 0);
@@ -81,6 +85,8 @@ namespace DoThingsBot {
                 ManaScarabLowCount = new Setting<int>("Config/Bot/ManaScarabLowCount", "Warn when Mana Scarabs fall below this amount (0 disables)", 10);
 
                 DangerousMonsterLogoffDistance = new Setting<int>("Config/Bot/DangerousMonsterLogoffDistance", "Log off when dangerous monsters are within this distance in meters (0 disables)", 20);
+
+                StickySpotPosition = new Setting<string>("Config/Bot/StickySpotPosition", "Full physical position of the sticky point.", "");
 
                 var defaultHarmlessWeenies = new List<int> {
                     10950, // Aun Ralirea(10950)
@@ -377,7 +383,57 @@ namespace DoThingsBot {
                 Messages = new Setting<List<string>>("Config/Announcements/Spam/Message", "Announcements go here. It will spam every `Config/Announcements/SpamInterval` seconds.", defaultMessages);
             }
         }
+        public static class Recomp
+        {
+            public static Setting<bool> Enabled;
 
+            public static Setting<string> TravelMethod;
+            public static Setting<string> TravelGem;
+
+            public static Setting<string> ReturnMethod;
+            public static Setting<string> ReturnGem;
+
+            public static Setting<string> VendorName;
+            public static Setting<string> VendorPosition;
+
+            public static void Init()
+            {
+                Enabled = new Setting<bool>(
+                    "Config/Recomp/Enabled",
+                    "Enable automatic recomping.",
+                    false);
+
+                TravelMethod = new Setting<string>(
+                    "Config/Recomp/TravelMethod",
+                    "Travel method used to reach the recomp vendor.",
+                    "none");
+
+                TravelGem = new Setting<string>(
+                    "Config/Recomp/TravelGem",
+                    "Portal gem used to reach the recomp vendor.",
+                    "");
+
+                ReturnMethod = new Setting<string>(
+                    "Config/Recomp/ReturnMethod",
+                    "Travel method used to return to the sticky location.",
+                    "none");
+
+                ReturnGem = new Setting<string>(
+                    "Config/Recomp/ReturnGem",
+                    "Portal gem used to return to the sticky location.",
+                    "");
+
+                VendorName = new Setting<string>(
+                    "Config/Recomp/VendorName",
+                    "Name of the recomp vendor.",
+                    "");
+
+                VendorPosition = new Setting<string>(
+                    "Config/Recomp/VendorPosition",
+                    "Saved physical position of the recomp vendor.",
+                    "");
+            }
+        }
         public static class Portals
         {
             public static Setting<bool> Enabled;
@@ -396,7 +452,7 @@ namespace DoThingsBot {
             static Portals()
             {
             }
-
+            
             public static void Init()
             {
                 Enabled = new Setting<bool>("Config/Portals/Enabled", "Enable portal bot functionality", false);
@@ -675,6 +731,8 @@ namespace DoThingsBot {
                 CraftBot.Init();
                 BrillBot.Init();
                 Stock.Init();
+                Recomp.Init();
+                
             }
             catch (Exception e) { Util.LogException(e); }
         }
