@@ -64,19 +64,47 @@ if (-not $SkipBuild) {
 # Verify required assemblies
 Write-Host "`nValidating release assemblies..." -ForegroundColor Cyan
 
-$dll = Join-Path $root 'bin\net48\DoThingsBot.dll'
-$filterDll = Join-Path $root 'DoThingsBot.Filter\bin\Release\DoThingsBot.Filter.dll'
+$releaseDir = Join-Path $root 'bin\net48'
 
-if (-not (Test-Path $dll -PathType Leaf)) {
-    throw "Missing release assembly: $dll"
+$dll = Join-Path $releaseDir 'DoThingsBot.dll'
+
+$filterDll = Join-Path $root `
+    'DoThingsBot.Filter\bin\Release\DoThingsBot.Filter.dll'
+
+$requiredDlls = @(
+    'DoThingsBot.dll'
+    'Newtonsoft.Json.dll'
+    'DatReaderWriter.dll'
+    'DotNet.Standard.Common.dll'
+    'ZLibDotNet.dll'
+    'Microsoft.Bcl.HashCode.dll'
+    'System.Buffers.dll'
+    'System.Diagnostics.DiagnosticSource.dll'
+    'System.IO.Pipelines.dll'
+    'System.Memory.dll'
+    'System.Numerics.Vectors.dll'
+    'System.Runtime.CompilerServices.Unsafe.dll'
+    'System.Threading.Tasks.Extensions.dll'
+)
+
+foreach ($name in $requiredDlls) {
+    $path = Join-Path $releaseDir $name
+
+    if (-not (Test-Path $path -PathType Leaf)) {
+        throw "Missing required release dependency: $path"
+    }
+
+    Write-Host "Found $name" -ForegroundColor Green
 }
 
 if (-not (Test-Path $filterDll -PathType Leaf)) {
     throw "Missing filter release assembly: $filterDll"
 }
 
-Write-Host "Found DoThingsBot.dll" -ForegroundColor Green
 Write-Host "Found DoThingsBot.Filter.dll" -ForegroundColor Green
+
+Write-Host "`nAll release dependencies validated." `
+    -ForegroundColor Green
 
 # Determine installer version from main assembly
 $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion

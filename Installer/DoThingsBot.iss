@@ -28,10 +28,28 @@ DisableDirPage=no
 UsePreviousAppDir=no
 
 [Files]
-; Program files - always update
+
+; Main plugin and network filter
 Source: "..\bin\net48\DoThingsBot.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\bin\net48\Newtonsoft.Json.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\DoThingsBot.Filter\bin\Release\DoThingsBot.Filter.dll"; DestDir: "{app}"; Flags: ignoreversion
+
+; Serialization
+Source: "..\bin\net48\Newtonsoft.Json.dll"; DestDir: "{app}"; Flags: ignoreversion
+
+; DAT access and navigation dependencies
+Source: "..\bin\net48\DatReaderWriter.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\net48\DotNet.Standard.Common.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\net48\ZLibDotNet.dll"; DestDir: "{app}"; Flags: ignoreversion
+
+; .NET compatibility dependencies
+Source: "..\bin\net48\Microsoft.Bcl.HashCode.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\net48\System.Buffers.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\net48\System.Diagnostics.DiagnosticSource.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\net48\System.IO.Pipelines.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\net48\System.Memory.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\net48\System.Numerics.Vectors.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\net48\System.Runtime.CompilerServices.Unsafe.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\net48\System.Threading.Tasks.Extensions.dll"; DestDir: "{app}"; Flags: ignoreversion
 
 ; System resources - always update
 Source: "..\bin\net48\Resources\buffitems.xml"; DestDir: "{app}\Resources"; Flags: ignoreversion
